@@ -19,7 +19,7 @@ auditoría del arte propio.
      fondos.
   6. Ejecutar `npm run check` y `npm test`, publicar y comprobar Pages.
 - [x] Añadir a la galería un filtro `?estado=boceto` y un contador de piezas pendientes.
-- [x] Hacer la auditoría inicial de las 25 piezas propias a los tres tamaños y sobre los cuatro
+- [x] Hacer la auditoría inicial de las 23 piezas propias a los tres tamaños y sobre los cuatro
   fondos. Registrar en `docs/arte/auditoria.md`:
   - pieza,
   - estado (`aprobado` o `boceto`),

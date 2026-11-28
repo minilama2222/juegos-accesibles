@@ -4,8 +4,8 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { MUNDOS, MECANICAS } from '../js/contenido.js';
 import { PEGATINAS } from '../js/pegatinas.js';
-import { PICTOGRAMAS_ARASAAC, imagenArasaac } from '../js/arasaac.js';
-import { PIEZAS, pieza, dibujo, imagen, fondo, cargarArte } from '../js/arte.js';
+import { PICTOGRAMAS_ARASAAC } from '../js/arasaac.js';
+import { PIEZAS, pieza, dibujo, imagen, imagenSegura, dataUri, fondo, cargarArte } from '../js/arte.js';
 
 // Arte (docs/adr/0003-arte-arasaac-primero.md y 0004-catalogo-de-piezas.md):
 // el manifiesto es la única fuente de verdad. Las piezas propias viven en un
@@ -136,6 +136,32 @@ test('cada dibujo tiene un nombre canónico, sin sufijo de fuente', () => {
   assert.equal(pieza('sin-dibujo')?.tipo, 'propio', 'la reserva no es una pieza de contenido');
 });
 
+test('los usos de ARASAAC reflejan cartas, sprites y pegatinas reales', () => {
+  const usos = (id) => pieza(id).usos.join(' ').toLowerCase();
+  assert.match(usos('huella'), /monstruo amarillo/, 'huella también es carta del mundo amarillo');
+  assert.match(usos('huevo'), /sprite/, 'huevo también es sprite del mundo amarillo');
+  assert.match(usos('pulpo'), /sprite/, 'pulpo también es sprite del mundo amarillo');
+  for (const id of ['estrella', 'galleta', 'huella', 'sol', 'pulpo']) {
+    assert.match(usos(id), /amarillo/, `${id}: declara su uso en el monstruo amarillo`);
+  }
+  for (const id of ['regalo', 'gato', 'balon']) {
+    assert.match(usos(id), /sprite/, `${id}: es objetivo, sprite y pegatina`);
+    assert.match(usos(id), /pegatina/, `${id}: es objetivo, sprite y pegatina`);
+  }
+  assert.match(usos('trofeo'), /sprite.*pegatina|pegatina.*sprite/);
+  assert.match(usos('pato'), /sprite.*pegatina|pegatina.*sprite/);
+});
+
+test('sol sustituye a la chispa en cartas y sprites del mundo amarillo', () => {
+  const amarillo = MUNDOS.find((m) => m.id === 'amarillo');
+  assert.ok(amarillo.sprites.includes('sol'), 'el sprite del mundo amarillo es el sol');
+  assert.ok(amarillo.parejas.includes('sol'), 'la carta del mundo amarillo es el sol');
+  assert.ok(!amarillo.sprites.includes('chispa') && !amarillo.parejas.includes('chispa'));
+  assert.equal(amarillo.refuerzo, 'chispa', 'el refuerzo propio se queda en la chispa');
+  assert.equal(pieza('sol').fuente, 'assets/arasaac/7252.png');
+  assert.match(pieza('sol').usos.join(' ').toLowerCase(), /sprite.*carta|carta.*sprite/);
+});
+
 test('los 32 conceptos de ARASAAC se registran desde js/arasaac.js sin duplicar ids', () => {
   const conceptos = Object.keys(PICTOGRAMAS_ARASAAC);
   assert.equal(conceptos.length, 32, '32 conceptos en el catálogo de ARASAAC');
@@ -195,10 +221,30 @@ test('los cuatro fondos se declaran con js/fondos.js como fuente', () => {
 
 test('imagen devuelve ruta de ARASAAC o data-URI propio, nunca un nombre', () => {
   assert.equal(imagen('gato'), `assets/arasaac/${PICTOGRAMAS_ARASAAC.gato}.png`);
-  assert.equal(imagenArasaac('gato'), imagen('gato'), 'el catálogo no cambia la ruta de ARASAAC');
+  assert.equal(MUNDOS.find((m) => m.id === 'animalitos').imagen, imagen('gato'));
   assert.equal(imagen('no-existe'), null);
   assert.equal(dibujo('gato'), null, 'ARASAAC no es un dibujo propio');
   assert.equal(pieza('no-existe'), null);
+});
+
+test('dataUri codifica un SVG para usarlo como src', () => {
+  assert.equal(
+    dataUri('<svg xmlns="http://www.w3.org/2000/svg"></svg>'),
+    'data:image/svg+xml;charset=utf-8,' +
+      encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg"></svg>'),
+  );
+});
+
+test('no quedan ficheros de arte con nombre antiguo', () => {
+  assert.equal(existe('js/pictogramas.js'), false, 'js/pictogramas.js ya no tiene importadores');
+  assert.equal(existe('js/svg.js'), false, 'js/svg.js ya no tiene importadores');
+});
+
+test('js/contenido.js pide la imagen al catálogo, no a la fachada de ARASAAC', () => {
+  const contenido = leer('js/contenido.js');
+  assert.doesNotMatch(contenido, /imagenArasaac/, 'contenido usa imagen() de js/arte.js');
+  assert.doesNotMatch(contenido, /from '\.\/arasaac\.js'/, 'contenido no importa la fachada de ARASAAC');
+  assert.match(contenido, /import \{ imagen \} from '\.\/arte\.js'/);
 });
 
 test('cargarArte precarga los SVG propios una sola vez', async () => {
@@ -216,6 +262,21 @@ test('cargarArte precarga los SVG propios una sola vez', async () => {
   const antes = llamadas.length;
   await cargarArte({ cargar: leerSvg });
   assert.equal(llamadas.length, antes, 'la segunda llamada no vuelve a pedir ficheros');
+});
+
+test('imagenSegura centraliza la reserva sin repetir la expresión', () => {
+  const reserva = imagen('sin-dibujo');
+  assert.ok(reserva, 'la reserva está cargada');
+  assert.equal(imagenSegura('no-existe'), reserva);
+  assert.equal(imagenSegura('destello'), imagen('destello'));
+  // `arte.js` define la función; el resto la usa y no repite el `??`.
+  for (const fichero of readdirSync(ruta('js')).filter((f) => f.endsWith('.js') && f !== 'arte.js')) {
+    assert.doesNotMatch(
+      leer(`js/${fichero}`),
+      /imagen\([^)]*\)\s*\?\?\s*imagen\(['"]sin-dibujo['"]\)/,
+      `js/${fichero}: la reserva se pide con imagenSegura`,
+    );
+  }
 });
 
 test('si un SVG propio no carga, cargarArte falla y no deja la app a medias', async () => {
@@ -278,7 +339,7 @@ test('el mismo concepto usa el mismo pictograma en carta, objetivo y pegatina', 
 });
 
 test('no queda ningún dibujo de contenido inline en JS', () => {
-  for (const fichero of ['main.js', 'pictogramas.js', 'escena-parejas.js']) {
+  for (const fichero of ['main.js', 'escena-parejas.js']) {
     const js = leer(`js/${fichero}`);
     assert.doesNotMatch(js, /<svg[\s>]/i, `${fichero}: sin SVG inline`);
     assert.doesNotMatch(js, /<path[\s>]|<circle[\s>]|<ellipse[\s>]/i, `${fichero}: sin dibujo inline`);

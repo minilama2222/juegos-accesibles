@@ -3,7 +3,7 @@ import { animarAcierto, animarVolteo, progreso } from './animaciones.js';
 import { prefiereMenosMovimiento } from './movimiento-reducido.js';
 import { acierto, entrada, error } from './audio.js';
 import { crearAyuda } from './ayuda.js';
-import { imagen } from './arte.js';
+import { imagenSegura } from './arte.js';
 import {
   disposicionTablero,
   indiceCartaEn,
@@ -22,18 +22,14 @@ const LADO_SPRITE = 256;
 
 // Lo que se nombra en una carta es un pictograma de ARASAAC (PNG), igual que en
 // el resto del juego; el SVG propio solo es reserva para los gestos (dorso,
-// refuerzo). Toda imagen sale del catálogo: una carta nunca cae en un `src`
+// refuerzo). Toda imagen sale del catálogo y `imagenSegura` evita un `src`
 // vacío.
-function fuentePictograma(nombre) {
-  return imagen(nombre) ?? imagen('sin-dibujo');
-}
-
 // Kaplay carga bien los PNG pero no dibuja los SVG como sprite. Se rasteriza
 // cada pictograma a PNG en un canvas antes de cargarlo: mismo dibujo, sin
 // depender del soporte de SVG del motor.
 async function rasterizar(nombre) {
   const img = new Image();
-  img.src = fuentePictograma(nombre);
+  img.src = imagenSegura(nombre);
   try {
     await img.decode();
   } catch {
@@ -152,7 +148,7 @@ export async function arrancarParejas({
       visible: estado.lista && layout.cartas.length > 0,
       // Origen del dibujo de cada símbolo: los tests comprueban que cada pareja
       // pinta un dibujo distinto y que ninguna cae en la reserva.
-      dibujos: Object.fromEntries(simbolos.map((s) => [s, fuentePictograma(s)])),
+      dibujos: Object.fromEntries(simbolos.map((s) => [s, imagenSegura(s)])),
     };
   };
 

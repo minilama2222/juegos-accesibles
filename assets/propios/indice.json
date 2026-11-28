@@ -1,0 +1,28 @@
+{
+  "directorio": "assets/propios",
+  "ficheros": [
+    "aguantar.svg",
+    "aparicion.svg",
+    "arrastre.svg",
+    "chispa.svg",
+    "clickEstatico.svg",
+    "coleccion.svg",
+    "destello.svg",
+    "lugar.svg",
+    "movimiento.svg",
+    "musica.svg",
+    "musicaApagada.svg",
+    "otro-juego.svg",
+    "pantalla.svg",
+    "pantallaSalir.svg",
+    "parejas4.svg",
+    "parejas6.svg",
+    "parejas8.svg",
+    "porteria.svg",
+    "silencio.svg",
+    "sin-dibujo.svg",
+    "sonido.svg",
+    "tactil.svg",
+    "volver.svg"
+  ]
+}
