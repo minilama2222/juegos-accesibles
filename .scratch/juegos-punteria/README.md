@@ -18,7 +18,7 @@ Trabajar **de bloqueante en bloqueante**. Cualquier ticket cuyos bloqueantes est
 | 10 | Cuatro mundos completos y accesibilidad | hecho | 03 |
 | 11 | Arrastre — juego avanzado | hecho | 08 |
 | 12 | Glosario y ADR del catálogo de piezas | hecho | — |
-| 13 | Catálogo único y piezas propias como SVG | pendiente | 12 |
+| 13 | Catálogo único y piezas propias como SVG | hecho | 12 |
 | 14 | Nombres canónicos, variantes y fin de las repeticiones | pendiente | 13 |
 | 15 | Galería `catalogo.html` | pendiente | 14 |
 | 16 | Guardarraíles del catálogo en los tests | pendiente | 14 |
