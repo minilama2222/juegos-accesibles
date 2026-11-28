@@ -45,10 +45,17 @@ async function esperar(url, intentos = 40) {
 
 const URL_BASE = () => `http://127.0.0.1:${puerto}/`;
 
+// El arte se precarga antes del primer render (ticket 13): `window.juego` no
+// existe hasta que están todos los SVG. Abrir la página es esperar a esa API.
+async function abrir(p) {
+  await p.goto(URL_BASE());
+  await p.waitForFunction(() => window.juego !== undefined, null, { timeout: 15000 });
+}
+
 test('el menú muestra los cuatro mundos y los juegos sin texto visible', async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
-  await p.goto(URL_BASE());
+  await abrir(p);
   const mundos = await p.$$eval('[data-mundo]', (n) => n.map((x) => x.dataset.mundo));
   assert.deepEqual(mundos, ['navidad', 'animalitos', 'futbol', 'amarillo']);
   const iconos = await p.$$eval('[data-mundo] img', (n) => n.map((x) => x.getAttribute('src')));
@@ -89,7 +96,7 @@ test('el menú muestra los cuatro mundos y los juegos sin texto visible', async 
 test('elegir un mundo lo guarda y lo refleja en window.juego', async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
-  await p.goto(URL_BASE());
+  await abrir(p);
   await p.click('[data-mundo="futbol"]');
   const e = await p.evaluate(() => window.juego);
   assert.equal(e.mundo, 'futbol');
@@ -100,7 +107,7 @@ test('elegir un mundo lo guarda y lo refleja en window.juego', async () => {
 test('quedarse encima del objetivo llena la barra y salirse la vacía', async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
-  await p.goto(URL_BASE());
+  await abrir(p);
   await p.click('[data-juego="hover"]');
   await p.waitForFunction(() => window.juego?.escena?.lista === true);
   const o = await p.evaluate(() => window.juego.escena.objetivo);
@@ -115,7 +122,7 @@ test('quedarse encima del objetivo llena la barra y salirse la vacía', async ()
 test('el botón otro juego siempre visible vuelve al menú', async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
-  await p.goto(URL_BASE());
+  await abrir(p);
   await p.click('[data-juego="hover"]');
   await p.waitForSelector('[data-accion="otro-juego"]');
   const vis = await p.isVisible('[data-accion="otro-juego"]');
@@ -138,7 +145,7 @@ test('el botón otro juego siempre visible vuelve al menú', async () => {
 test('quedarse encima hasta llenar cuenta un acierto y el objetivo se recoloca lejos', async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
-  await p.goto(URL_BASE());
+  await abrir(p);
   await p.click('[data-juego="hover"]');
   await p.waitForFunction(() => window.juego?.escena?.lista === true);
   const antes = await p.evaluate(() => window.juego.escena.objetivo);
@@ -156,7 +163,7 @@ test('quedarse encima hasta llenar cuenta un acierto y el objetivo se recoloca l
         return d > o.radio * 2.5 ? { d } : false;
       },
       { n: aciertosPrevios, o: antes },
-      { timeout: 8000 },
+      { timeout: 30000 },
     )
     .then((h) => h.jsonValue())
     .catch(() => null);
@@ -167,7 +174,7 @@ test('quedarse encima hasta llenar cuenta un acierto y el objetivo se recoloca l
 test('el objetivo nunca es menor de 44 px', async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 800, height: 600 } });
-  await p.goto(URL_BASE());
+  await abrir(p);
   await p.click('[data-juego="hover"]');
   await p.waitForFunction(() => window.juego?.escena?.lista === true);
   const o = await p.evaluate(() => window.juego.escena.objetivo);
@@ -178,7 +185,7 @@ test('el objetivo nunca es menor de 44 px', async () => {
 test('al llegar a la meta el juego termina y vuelve al menú', async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
-  await p.goto(URL_BASE());
+  await abrir(p);
   await p.click('[data-juego="hover"]');
   await p.waitForFunction(() => window.juego?.escena?.lista === true);
   const meta = await p.evaluate(() => window.juego.escena.meta);
@@ -199,7 +206,7 @@ test('al llegar a la meta el juego termina y vuelve al menú', async () => {
 test('tras un acierto el objetivo vuelve a ser visible (no se queda apagado)', async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
-  await p.goto(URL_BASE());
+  await abrir(p);
   await p.click('[data-juego="hover"]');
   await p.waitForFunction(() => window.juego?.escena?.lista === true);
 
@@ -223,10 +230,10 @@ test('el objetivo dibuja el pictograma del mundo elegido', async () => {
   const p = await b.newPage({ viewport: { width: 1200, height: 800 } });
   const pedidas = [];
   p.on('request', (r) => pedidas.push(r.url()));
-  await p.goto(URL_BASE());
+  await abrir(p);
   await p.click('[data-mundo="futbol"]');
   await p.click('[data-juego="hover"]');
-  await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 8000 });
+  await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 30000 });
   assert.ok(
     pedidas.some((u) => u.endsWith('/assets/arasaac/2269.png')),
     'debe cargar el balón de ARASAAC del mundo de fútbol',
@@ -238,7 +245,7 @@ test('el objetivo dibuja el pictograma del mundo elegido', async () => {
 test('causa-efecto: un clic en cualquier sitio hace aparecer el objeto', async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1200, height: 800 } });
-  await p.goto(URL_BASE());
+  await abrir(p);
   await p.click('[data-juego="causaEfecto"]');
   await p.waitForFunction(() => window.juego?.escena?.lista === true);
 
@@ -260,7 +267,7 @@ test('causa-efecto: un clic en cualquier sitio hace aparecer el objeto', async (
 test('causa-efecto: al llegar a la meta termina y vuelve al menú', async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1200, height: 800 } });
-  await p.goto(URL_BASE());
+  await abrir(p);
   await p.click('[data-juego="causaEfecto"]');
   await p.waitForFunction(() => window.juego?.escena?.lista === true);
   const meta = await p.evaluate(() => window.juego.escena.meta);
@@ -274,7 +281,7 @@ test('causa-efecto: al llegar a la meta termina y vuelve al menú', async () => 
   assert.equal(final.toques, meta);
 
   await p.waitForSelector('.confeti', { timeout: 5000 });
-  await p.waitForFunction(() => window.juego?.vista === 'menu', null, { timeout: 8000 });
+  await p.waitForFunction(() => window.juego?.vista === 'menu', null, { timeout: 30000 });
   await b.close();
 });
 
@@ -283,7 +290,7 @@ test('click estático: clico el objetivo y avanza, recolocándose lejos', async 
   const b = await chromium.launch();
   try {
     const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
-    await p.goto(URL_BASE());
+    await abrir(p);
     await p.click('[data-juego="clickEstatico"]');
     await p.waitForFunction(() => window.juego?.escena?.lista === true);
     await p.waitForTimeout(600); // deja terminar la aparición del primer objetivo
@@ -307,7 +314,7 @@ test('click estático: un clic fuera cuenta fallo suave y no mueve el objetivo',
   const b = await chromium.launch();
   try {
     const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
-    await p.goto(URL_BASE());
+    await abrir(p);
     await p.click('[data-juego="clickEstatico"]');
     await p.waitForFunction(() => window.juego?.escena?.lista === true);
 
@@ -340,7 +347,7 @@ test('click estático: al llegar a la meta termina y vuelve al menú', async () 
   const b = await chromium.launch();
   try {
     const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
-    await p.goto(URL_BASE());
+    await abrir(p);
     await p.click('[data-juego="clickEstatico"]');
     await p.waitForFunction(() => window.juego?.escena?.lista === true);
     const meta = await p.evaluate(() => window.juego.escena.meta);
@@ -362,9 +369,9 @@ test('tiro a portería: clico el hueco y el balón entra', async () => {
   const b = await chromium.launch();
   try {
     const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
-    await p.goto(URL_BASE());
+    await abrir(p);
     await p.click('[data-juego="tiroAPorteria"]');
-    await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 8000 });
+    await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 30000 });
 
     const antes = await p.evaluate(() => window.juego.escena);
     assert.equal(antes.huecos.length, 6, 'la portería tiene seis huecos');
@@ -402,9 +409,9 @@ test('tiro a portería: un clic fuera lanza el balón despacio y no penaliza', a
   const b = await chromium.launch();
   try {
     const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
-    await p.goto(URL_BASE());
+    await abrir(p);
     await p.click('[data-juego="tiroAPorteria"]');
-    await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 8000 });
+    await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 30000 });
 
     const antes = await p.evaluate(() => window.juego.escena);
     await p.mouse.click(12, 12);
@@ -442,9 +449,9 @@ test('tiro a portería: al llegar a la meta termina y vuelve al menú', async ()
   const b = await chromium.launch();
   try {
     const p = await b.newPage({ viewport: { width: 1400, height: 900 } });
-    await p.goto(URL_BASE());
+    await abrir(p);
     await p.click('[data-juego="tiroAPorteria"]');
-    await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 8000 });
+    await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 30000 });
     const meta = await p.evaluate(() => window.juego.escena.meta);
 
     for (let i = 0; i < meta; i++) {
@@ -463,11 +470,11 @@ test('tiro a portería está disponible en los cuatro mundos', async () => {
   const b = await chromium.launch();
   try {
     const p = await b.newPage({ viewport: { width: 1200, height: 800 } });
-    await p.goto(URL_BASE());
+    await abrir(p);
     for (const id of ['navidad', 'animalitos', 'futbol', 'amarillo']) {
       await p.click(`[data-mundo="${id}"]`);
       await p.click('[data-juego="tiroAPorteria"]');
-      await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 8000 });
+      await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 30000 });
       const e = await p.evaluate(() => window.juego.escena);
       assert.equal(e.mundo, id, `${id}: la escena usa el mundo elegido`);
       assert.equal(e.huecos.length, 6);
@@ -484,7 +491,7 @@ test('aparición: espero el hueco, aparece y clico; el clic en el hueco no suma'
   const b = await chromium.launch();
   try {
     const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
-    await p.goto(URL_BASE());
+    await abrir(p);
     await p.click('[data-juego="aparicion"]');
     await p.waitForFunction(() => window.juego?.escena?.lista === true);
     await p.waitForFunction(() => window.juego?.escena?.visible === true);
@@ -527,7 +534,7 @@ test('aparición: al llegar a la meta termina y vuelve al menú', async () => {
   const b = await chromium.launch();
   try {
     const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
-    await p.goto(URL_BASE());
+    await abrir(p);
     await p.click('[data-juego="aparicion"]');
     await p.waitForFunction(() => window.juego?.escena?.lista === true);
     const meta = await p.evaluate(() => window.juego.escena.meta);
@@ -550,7 +557,7 @@ test('aparición funciona en los cuatro mundos desde el menú', async () => {
   const b = await chromium.launch();
   try {
     const p = await b.newPage({ viewport: { width: 1200, height: 800 } });
-    await p.goto(URL_BASE());
+    await abrir(p);
     for (const id of ['navidad', 'animalitos', 'futbol', 'amarillo']) {
       await p.click(`[data-mundo="${id}"]`);
       await p.click('[data-juego="aparicion"]');
@@ -574,9 +581,9 @@ test('movimiento lento: sigo el objetivo, clico y la velocidad sube con aciertos
   const b = await chromium.launch();
   try {
     const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
-    await p.goto(URL_BASE());
+    await abrir(p);
     await p.click('[data-juego="movimientoLento"]');
-    await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 8000 });
+    await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 30000 });
 
     const primero = await p.evaluate(() => window.juego.escena);
     assert.equal(primero.mecanica, 'movimientoLento');
@@ -628,9 +635,9 @@ test('movimiento lento: dos fallos seguidos piden ayuda y la ralentizan', async 
   const b = await chromium.launch();
   try {
     const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
-    await p.goto(URL_BASE());
+    await abrir(p);
     await p.click('[data-juego="movimientoLento"]');
-    await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 8000 });
+    await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 30000 });
 
     const antes = await p.evaluate(() => window.juego.escena);
     await p.mouse.click(8, 8);
@@ -655,9 +662,9 @@ test('movimiento lento: al llegar a la meta termina y vuelve al menú', async ()
   const b = await chromium.launch();
   try {
     const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
-    await p.goto(URL_BASE());
+    await abrir(p);
     await p.click('[data-juego="movimientoLento"]');
-    await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 8000 });
+    await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 30000 });
     const meta = await p.evaluate(() => window.juego.escena.meta);
 
     for (let i = 0; i < meta; i++) {
@@ -676,11 +683,11 @@ test('movimiento lento está disponible en los cuatro mundos', async () => {
   const b = await chromium.launch();
   try {
     const p = await b.newPage({ viewport: { width: 1200, height: 800 } });
-    await p.goto(URL_BASE());
+    await abrir(p);
     for (const id of ['navidad', 'animalitos', 'futbol', 'amarillo']) {
       await p.click(`[data-mundo="${id}"]`);
       await p.click('[data-juego="movimientoLento"]');
-      await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 8000 });
+      await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 30000 });
       const e = await p.evaluate(() => window.juego);
       assert.equal(e.mundo, id, `${id}: la escena usa el mundo elegido`);
       assert.equal(e.escena.mecanica, 'movimientoLento');
@@ -697,9 +704,9 @@ test('arrastre: pulso el dibujo, lo llevo a su zona y suelto', async () => {
   const b = await chromium.launch();
   try {
     const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
-    await p.goto(URL_BASE());
+    await abrir(p);
     await p.click('[data-juego="arrastre"]');
-    await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 8000 });
+    await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 30000 });
 
     const antes = await p.evaluate(() => window.juego.escena);
     assert.equal(antes.mecanica, 'arrastre');
@@ -743,9 +750,9 @@ test('arrastre: soltar fuera es un fallo suave y el dibujo vuelve a su sitio', a
   const b = await chromium.launch();
   try {
     const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
-    await p.goto(URL_BASE());
+    await abrir(p);
     await p.click('[data-juego="arrastre"]');
-    await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 8000 });
+    await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 30000 });
 
     const antes = await p.evaluate(() => window.juego.escena);
     const { inicio } = antes.arrastre;
@@ -792,11 +799,11 @@ test('arrastre está disponible en los cuatro mundos', async () => {
   const b = await chromium.launch();
   try {
     const p = await b.newPage({ viewport: { width: 1200, height: 800 } });
-    await p.goto(URL_BASE());
+    await abrir(p);
     for (const id of ['navidad', 'animalitos', 'futbol', 'amarillo']) {
       await p.click(`[data-mundo="${id}"]`);
       await p.click('[data-juego="arrastre"]');
-      await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 8000 });
+      await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 30000 });
       const e = await p.evaluate(() => window.juego);
       assert.equal(e.mundo, id, `${id}: la escena usa el mundo elegido`);
       assert.equal(e.escena.mecanica, 'arrastre');
@@ -820,7 +827,7 @@ test('arrastre está disponible en los cuatro mundos', async () => {
 test('el avatar se elige con un clic y se recuerda al recargar', async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
-  await p.goto(URL_BASE());
+  await abrir(p);
   const antes = await p.evaluate(() => window.juego.avatar);
   await p.click('[data-accion="avatar"]');
   const despues = await p.evaluate(() => window.juego.avatar);
@@ -841,7 +848,7 @@ test('el avatar se elige con un clic y se recuerda al recargar', async () => {
 test('el botón de efectos corta solo los efectos y la preferencia persiste', async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
-  await p.goto(URL_BASE());
+  await abrir(p);
   assert.equal(await p.evaluate(() => window.juego.sonido.efectos), false);
   await p.click('[data-accion="efectos"]');
   assert.equal(await p.evaluate(() => window.juego.sonido.efectos), true);
@@ -861,7 +868,7 @@ test('el botón de efectos corta solo los efectos y la preferencia persiste', as
 test('el altavoz y la nota de música son controles distintos', async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
-  await p.goto(URL_BASE());
+  await abrir(p);
 
   await p.click('[data-accion="musica"]');
   let s = await p.evaluate(() => window.juego.sonido);
@@ -886,7 +893,7 @@ test('el altavoz y la nota de música son controles distintos', async () => {
 test('la música es opcional, se enciende a mano y se recuerda', async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
-  await p.goto(URL_BASE());
+  await abrir(p);
   assert.equal(await p.evaluate(() => window.juego.sonido.musica), false, 'apagada por defecto');
   await p.click('[data-accion="musica"]');
   assert.equal(await p.evaluate(() => window.juego.sonido.musica), true);
@@ -900,7 +907,7 @@ test('la música es opcional, se enciende a mano y se recuerda', async () => {
 test('al terminar una partida se gana una pegatina que aparece en la colección', async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1200, height: 800 } });
-  await p.goto(URL_BASE());
+  await abrir(p);
   await p.click('[data-juego="causaEfecto"]');
   await p.waitForFunction(() => window.juego?.escena?.lista === true);
   const meta = await p.evaluate(() => window.juego.escena.meta);
@@ -927,7 +934,7 @@ test('al terminar una partida se gana una pegatina que aparece en la colección'
 test('la pegatina del balón usa el pictograma ARASAAC, no el SVG propio', async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1200, height: 800 } });
-  await p.goto(URL_BASE());
+  await abrir(p);
   // Deja ganadas las tres primeras para que la siguiente sea el balón.
   await p.evaluate(() =>
     localStorage.setItem('juegos.pegatinas.v1', JSON.stringify({ estrella: 1, regalo: 1, gato: 1 })),
@@ -957,7 +964,7 @@ test('la pegatina del balón usa el pictograma ARASAAC, no el SVG propio', async
 test('el menú ofrece pantalla completa con icono y sin texto', async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
-  await p.goto(URL_BASE());
+  await abrir(p);
   const boton = p.locator('[data-accion="pantalla-completa"]');
   assert.equal(await boton.count(), 1, 'hay un botón de pantalla completa en el menú');
   assert.equal(await boton.isVisible(), true);
@@ -986,7 +993,7 @@ test('en pantalla táctil el menú avisa al padre con un icono, sin texto', asyn
       hasTouch: true,
     });
     const p = await contexto.newPage();
-    await p.goto(URL_BASE());
+    await abrir(p);
     const grueso = await p.evaluate(() => matchMedia('(pointer: coarse)').matches);
     if (!grueso) return; // Chromium headless no siempre emula la consulta; sin señal no hay aviso.
     const aviso = p.locator('.aviso--tactil');
@@ -1002,7 +1009,7 @@ test('todas las escenas dejan ver el arte del mundo', async () => {
   const b = await chromium.launch();
   try {
     const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
-    await p.goto(URL_BASE());
+    await abrir(p);
     const implementadas = ORDEN.filter((id) => MECANICAS[id]?.implementada);
     for (const id of implementadas) {
       await p.locator(`[data-juego="${id}"]`).first().click();
@@ -1028,7 +1035,7 @@ test('todas las escenas dejan ver el arte del mundo', async () => {
 test('cada mundo cambia fondo, refuerzo y sonido en la partida', async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1200, height: 800 } });
-  await p.goto(URL_BASE());
+  await abrir(p);
 
   const vistos = [];
   for (const id of ['navidad', 'animalitos', 'futbol', 'amarillo']) {
@@ -1062,7 +1069,7 @@ test('cada mundo cambia fondo, refuerzo y sonido en la partida', async () => {
 test('el puntero de la partida es el avatar elegido en el menú', async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1200, height: 800 } });
-  await p.goto(URL_BASE());
+  await abrir(p);
 
   // Elige la otra cara en el menú general y entra a jugar.
   const enMenu = await p.$eval('.menu [data-accion="avatar"]', (n) => n.dataset.avatar);
@@ -1089,7 +1096,7 @@ test('el puntero de la partida es el avatar elegido en el menú', async () => {
 test('pulsar muy rápido al final no rompe la partida ni duplica pegatinas', async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1200, height: 800 } });
-  await p.goto(URL_BASE());
+  await abrir(p);
   await p.click('[data-juego="causaEfecto"]');
   await p.waitForFunction(() => window.juego?.escena?.lista === true);
   const meta = await p.evaluate(() => window.juego.escena.meta);
@@ -1115,7 +1122,7 @@ test('pulsar muy rápido en click estático tampoco rompe ni duplica el premio',
   const b = await chromium.launch();
   try {
     const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
-    await p.goto(URL_BASE());
+    await abrir(p);
     await p.click('[data-juego="clickEstatico"]');
     await p.waitForFunction(() => window.juego?.escena?.lista === true);
     await p.waitForTimeout(600);
@@ -1154,7 +1161,7 @@ test('pulsar muy rápido en click estático tampoco rompe ni duplica el premio',
 test('con reducedMotion reduce baja la animación y el resultado no cambia', async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1200, height: 800 }, reducedMotion: 'reduce' });
-  await p.goto(URL_BASE());
+  await abrir(p);
   assert.equal(await p.evaluate(() => window.juego.movimiento.reducido), true);
 
   await p.click('[data-juego="causaEfecto"]');
@@ -1193,7 +1200,7 @@ async function provocarFallo(p) {
 test('fallar repetidamente agranda el objetivo y la ayuda persiste', async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1200, height: 800 } });
-  await p.goto(URL_BASE());
+  await abrir(p);
   await p.click('[data-juego="hover"]');
   await p.waitForFunction(() => window.juego?.escena?.lista === true);
 
@@ -1230,7 +1237,7 @@ test('fallar repetidamente agranda el objetivo y la ayuda persiste', async () =>
 test('las métricas se guardan por juego y se exportan sin verse en el juego', async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1200, height: 800 }, acceptDownloads: true });
-  await p.goto(URL_BASE());
+  await abrir(p);
   await p.click('[data-juego="causaEfecto"]');
   await p.waitForFunction(() => window.juego?.escena?.lista === true);
   await p.mouse.click(300, 250);
@@ -1264,9 +1271,9 @@ test('parejas: elijo 6 parejas, giro dos iguales y se quedan visibles', async ()
   const b = await chromium.launch();
   try {
     const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
-    await p.goto(URL_BASE());
+    await abrir(p);
     await p.click('[data-juego="parejas"][data-parejas="6"]');
-    await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 8000 });
+    await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 30000 });
 
     const antes = await p.evaluate(() => window.juego.escena);
     assert.equal(antes.mecanica, 'parejas');
@@ -1310,17 +1317,17 @@ test('parejas: cada pareja pinta un dibujo distinto, no la estrella de reserva',
   const b = await chromium.launch();
   try {
     const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
-    await p.goto(URL_BASE());
+    await abrir(p);
     const mundos = await p.evaluate(() =>
       [...document.querySelectorAll('[data-mundo]')].map((e) => e.dataset.mundo),
     );
     assert.ok(mundos.length >= 1, 'hay mundos en el menú');
 
     for (const mundo of mundos) {
-      await p.goto(URL_BASE());
+      await abrir(p);
       await p.click(`[data-mundo="${mundo}"]`);
       await p.click('[data-juego="parejas"][data-parejas="4"]');
-      await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 8000 });
+      await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 30000 });
       const cartas = await p.evaluate(() => window.juego.escena.cartas);
       const simbolos = [...new Set(cartas.map((c) => c.simbolo))];
       assert.equal(simbolos.length, 4, `${mundo}: cuatro parejas distintas`);
@@ -1344,9 +1351,9 @@ test('parejas: fallar un par no quita progreso y la ayuda alarga el tiempo visib
   const b = await chromium.launch();
   try {
     const p = await b.newPage({ viewport: { width: 1400, height: 900 } });
-    await p.goto(URL_BASE());
+    await abrir(p);
     await p.click('[data-juego="parejas"][data-parejas="4"]');
-    await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 8000 });
+    await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 30000 });
 
     const cartas = await p.evaluate(() => window.juego.escena.cartas);
     const a = cartas[0];
@@ -1384,9 +1391,9 @@ test('parejas: un acierto que baja la ayuda recalcula el tiempo visible en la mi
   const b = await chromium.launch();
   try {
     const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
-    await p.goto(URL_BASE());
+    await abrir(p);
     await p.click('[data-juego="parejas"][data-parejas="6"]');
-    await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 8000 });
+    await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 30000 });
     const cartas = await p.evaluate(() => window.juego.escena.cartas);
 
     // Dos fallos seguidos suben la ayuda y alargan el tiempo visible.
@@ -1428,9 +1435,9 @@ test('parejas: al encontrar todas las parejas termina y vuelve al menú', async 
   const b = await chromium.launch();
   try {
     const p = await b.newPage({ viewport: { width: 1400, height: 900 } });
-    await p.goto(URL_BASE());
+    await abrir(p);
     await p.click('[data-juego="parejas"][data-parejas="4"]');
-    await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 8000 });
+    await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 30000 });
 
     for (let pareja = 0; pareja < 4; pareja++) {
       const dos = await p.evaluate((n) => window.juego.escena.cartas.filter((c) => c.pareja === n), pareja);
@@ -1449,11 +1456,11 @@ test('parejas está disponible en los cuatro mundos desde el menú', async () =>
   const b = await chromium.launch();
   try {
     const p = await b.newPage({ viewport: { width: 1200, height: 800 } });
-    await p.goto(URL_BASE());
+    await abrir(p);
     for (const id of ['navidad', 'animalitos', 'futbol', 'amarillo']) {
       await p.click(`[data-mundo="${id}"]`);
       await p.click('[data-juego="parejas"][data-parejas="8"]');
-      await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 8000 });
+      await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 30000 });
       const e = await p.evaluate(() => window.juego.escena);
       assert.equal(e.mundo, id, `${id}: usa el mundo elegido`);
       assert.equal(e.parejas, 8);

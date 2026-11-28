@@ -466,3 +466,27 @@ img {
   pointer-events: none;
   z-index: 3;
 }
+
+/* Error para el adulto cuando el arte no se pudo precargar: sin menú a medias. */
+.error-arte {
+  height: 100%;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  padding: 8vmin;
+  text-align: center;
+  background: var(--fondo);
+  color: var(--tinta);
+}
+
+.error-arte strong {
+  font-size: clamp(1.1rem, 3vmin, 1.8rem);
+}
+
+.error-arte code {
+  max-width: 80ch;
+  font-size: 0.9rem;
+  opacity: 0.75;
+  overflow-wrap: anywhere;
+}

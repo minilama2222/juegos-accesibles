@@ -4,18 +4,19 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { MUNDOS, MECANICAS } from '../js/contenido.js';
 import { PEGATINAS } from '../js/pegatinas.js';
-import { PICTOGRAMAS } from '../js/pictogramas.js';
 import { PICTOGRAMAS_ARASAAC, imagenArasaac } from '../js/arasaac.js';
+import { PIEZAS, pieza, dibujo, imagen, fondo, cargarArte } from '../js/arte.js';
 
-// Arte (docs/adr/0003-arte-arasaac-primero.md): todo lo que se nombra es un
-// pictograma ARASAAC guardado en `assets/arasaac/`; el dibujo propio queda para
-// iconos y gestos, y su lista está cerrada aquí.
+// Arte (docs/adr/0003-arte-arasaac-primero.md y 0004-catalogo-de-piezas.md):
+// el manifiesto es la única fuente de verdad. Las piezas propias viven en un
+// SVG por fichero, ARASAAC es arte externo y los fondos siguen siendo
+// generadores paramétricos declarados en el mismo catálogo.
 const raiz = new URL('..', import.meta.url);
-const existe = (ruta) => existsSync(fileURLToPath(new URL(ruta, raiz)));
+const ruta = (relativa) => fileURLToPath(new URL(relativa, raiz));
+const existe = (relativa) => existsSync(ruta(relativa));
+const leer = (relativa) => readFileSync(ruta(relativa), 'utf8');
 
-// Lo que **sigue** siendo dibujo propio. Un dibujo nuevo que no esté en esta
-// lista o que se use fuera de su sitio hace fallar el test: así no se cuelan
-// otra vez objetos dibujados a mano.
+// Las 24 piezas que hoy viven en js/pictogramas.js más `otro-juego`.
 const PROPIOS = [
   // Iconos de mecánica.
   'destello',
@@ -44,15 +45,73 @@ const PROPIOS = [
   'copo',
   'estrella',
   'bicho',
+  // Navegación de partida.
+  'otro-juego',
 ];
 
-test('el dibujo propio es solo iconos y gestos, y nada más', () => {
-  assert.deepEqual(Object.keys(PICTOGRAMAS).sort(), [...PROPIOS].sort());
-  for (const [nombre, svg] of Object.entries(PICTOGRAMAS)) {
-    assert.match(svg, /^<svg /, `${nombre}: es un SVG`);
-    assert.doesNotMatch(svg, /<text/i, `${nombre}: el juego no usa texto`);
-    assert.doesNotMatch(svg, /<image|href=|url\(/i, `${nombre}: sin recursos externos`);
+const FONDOS = ['navidad', 'animalitos', 'futbol', 'amarillo'];
+const CAMPOS = ['id', 'nombre', 'tipo', 'fuente', 'licencia', 'usos', 'tamanos', 'estado', 'nota'];
+const TIPOS = ['propio', 'arasaac', 'fondo'];
+
+const esPropio = (id) => pieza(id)?.tipo === 'propio';
+
+test('cada pieza propia tiene su ficha y su fichero SVG', () => {
+  assert.ok(PIEZAS && typeof PIEZAS === 'object', 'js/arte.js exporta el manifiesto');
+  const propios = Object.values(PIEZAS).filter((p) => p.tipo === 'propio').map((p) => p.id);
+  assert.deepEqual(propios.sort(), [...PROPIOS].sort(), 'las 25 piezas propias declaradas');
+  for (const id of PROPIOS) {
+    assert.ok(existe(`assets/propios/${id}.svg`), `${id}: falta assets/propios/${id}.svg`);
   }
+});
+
+test('no quedan SVG propios sin ficha ni fichas sin fichero', () => {
+  const ficheros = readdirSync(ruta('assets/propios'))
+    .filter((f) => f.endsWith('.svg'))
+    .map((f) => f.slice(0, -4))
+    .sort();
+  assert.deepEqual(ficheros, [...PROPIOS].sort());
+});
+
+test('cada SVG propio es editable por separado y sin contenido prohibido', () => {
+  for (const id of PROPIOS) {
+    const svg = leer(`assets/propios/${id}.svg`);
+    assert.match(svg, /^<svg [^>]*xmlns="http:\/\/www\.w3\.org\/2000\/svg"/, `${id}: es un SVG`);
+    assert.match(svg, /viewBox="0 0 120 120"/, `${id}: lienzo de 120×120`);
+    assert.doesNotMatch(svg, /<text/i, `${id}: el juego no usa texto`);
+    assert.doesNotMatch(svg, /<script/i, `${id}: sin scripts`);
+    assert.doesNotMatch(svg, /<image|href=/i, `${id}: sin recursos externos`);
+  }
+});
+
+test('la ficha de cada pieza está completa y con un tipo conocido', () => {
+  for (const [id, p] of Object.entries(PIEZAS)) {
+    assert.equal(p.id, id, `${id}: el id de la ficha coincide`);
+    for (const campo of CAMPOS) {
+      assert.ok(p[campo] !== undefined && p[campo] !== null, `${id}: falta ${campo}`);
+    }
+    assert.ok(TIPOS.includes(p.tipo), `${id}: tipo ${p.tipo}`);
+    assert.ok(Array.isArray(p.usos), `${id}: usos es lista`);
+    assert.ok(Array.isArray(p.tamanos) && p.tamanos.length > 0, `${id}: declara tamaños`);
+    assert.ok(p.tamanos.every((n) => Number.isFinite(n) && n > 0), `${id}: tamaños en píxeles`);
+    assert.equal(typeof p.nota, 'string');
+    assert.ok(p.nota.length > 0, `${id}: nota para el adulto`);
+    assert.ok(p.estado.length > 0, `${id}: estado`);
+  }
+});
+
+test('los 32 conceptos de ARASAAC se registran desde js/arasaac.js sin duplicar ids', () => {
+  const conceptos = Object.keys(PICTOGRAMAS_ARASAAC);
+  assert.equal(conceptos.length, 32, '32 conceptos en el catálogo de ARASAAC');
+  let cuantos = 0;
+  for (const concepto of conceptos) {
+    const p = pieza(concepto);
+    assert.ok(p, `${concepto}: está en el manifiesto`);
+    assert.equal(p.tipo, 'arasaac', `${concepto}: es arte externo`);
+    assert.equal(p.fuente, `assets/arasaac/${PICTOGRAMAS_ARASAAC[concepto]}.png`, `${concepto}: su PNG`);
+    assert.equal(p.licencia, 'CC BY-NC-SA 4.0', `${concepto}: licencia`);
+  }
+  for (const p of Object.values(PIEZAS)) if (p.tipo === 'arasaac') cuantos += 1;
+  assert.equal(cuantos, conceptos.length, 'no se declaran conceptos ARASAAC de más');
 });
 
 test('cada concepto de ARASAAC tiene su PNG de 500 px en el repo', () => {
@@ -60,9 +119,9 @@ test('cada concepto de ARASAAC tiene su PNG de 500 px en el repo', () => {
   assert.ok(ids.size >= 20, 'hay un catálogo, no cuatro sueltos');
   for (const [concepto, id] of Object.entries(PICTOGRAMAS_ARASAAC)) {
     assert.ok(Number.isInteger(id) && id > 0, `${concepto}: el id es un entero`);
-    const ruta = `assets/arasaac/${id}.png`;
-    assert.ok(existe(ruta), `${concepto}: falta ${ruta}`);
-    const cabecera = readFileSync(fileURLToPath(new URL(ruta, raiz))).subarray(0, 24);
+    const relativa = `assets/arasaac/${id}.png`;
+    assert.ok(existe(relativa), `${concepto}: falta ${relativa}`);
+    const cabecera = readFileSync(ruta(relativa)).subarray(0, 24);
     assert.equal(cabecera.subarray(1, 4).toString('ascii'), 'PNG', `${concepto}: es PNG`);
     assert.equal(cabecera.readUInt32BE(16), 500, `${concepto}: 500 px de ancho`);
     assert.equal(cabecera.readUInt32BE(20), 500, `${concepto}: 500 px de alto`);
@@ -71,22 +130,66 @@ test('cada concepto de ARASAAC tiene su PNG de 500 px en el repo', () => {
 
 test('no quedan PNG sueltos sin catálogo', () => {
   const usados = new Set(Object.values(PICTOGRAMAS_ARASAAC).map((id) => `${id}.png`));
-  for (const fichero of readdirSync(fileURLToPath(new URL('assets/arasaac', raiz)))) {
+  for (const fichero of readdirSync(ruta('assets/arasaac'))) {
     if (!fichero.endsWith('.png')) continue;
     assert.ok(usados.has(fichero), `assets/arasaac/${fichero} no lo usa ningún concepto`);
   }
 });
 
-test('imagenArasaac devuelve la ruta por id, nunca un nombre', () => {
-  assert.equal(imagenArasaac('gato'), `assets/arasaac/${PICTOGRAMAS_ARASAAC.gato}.png`);
-  assert.equal(imagenArasaac('no-existe'), null);
+test('los cuatro fondos se declaran con js/fondos.js como fuente', () => {
+  const fondos = Object.values(PIEZAS).filter((p) => p.tipo === 'fondo').map((p) => p.id);
+  assert.deepEqual(fondos.sort(), [...FONDOS].sort());
+  for (const id of FONDOS) {
+    const p = pieza(id);
+    assert.equal(p.fuente, 'js/fondos.js', `${id}: el generador es la fuente`);
+    assert.equal(typeof p.generar, 'function', `${id}: se puede generar`);
+    const mundo = MUNDOS.find((m) => m.fondoArte === id);
+    assert.equal(fondo(mundo).id, id, `${mundo.id}: resuelve su fondo`);
+    assert.equal(fondo(mundo).generar(mundo), p.generar(mundo), `${id}: un solo generador`);
+  }
+  assert.equal(fondo({ fondoArte: 'no-existe' }).id, 'navidad', 'sin fondo conocido cae en navidad');
+});
+
+test('imagen devuelve ruta de ARASAAC o data-URI propio, nunca un nombre', () => {
+  assert.equal(imagen('gato'), `assets/arasaac/${PICTOGRAMAS_ARASAAC.gato}.png`);
+  assert.equal(imagenArasaac('gato'), imagen('gato'), 'el catálogo no cambia la ruta de ARASAAC');
+  assert.equal(imagen('no-existe'), null);
+  assert.equal(dibujo('gato'), null, 'ARASAAC no es un dibujo propio');
+  assert.equal(pieza('no-existe'), null);
+});
+
+test('cargarArte precarga los SVG propios una sola vez', async () => {
+  const llamadas = [];
+  const leerSvg = async (id) => {
+    llamadas.push(id);
+    return leer(`assets/propios/${id}.svg`);
+  };
+  await cargarArte({ cargar: leerSvg });
+  assert.deepEqual(llamadas.sort(), [...PROPIOS].sort(), 'precarga todas las piezas propias');
+  for (const id of PROPIOS) {
+    assert.equal(dibujo(id), leer(`assets/propios/${id}.svg`), `${id}: queda cargado en memoria`);
+    assert.match(imagen(id), /^data:image\/svg\+xml;charset=utf-8,/, `${id}: listo para <img>`);
+  }
+  const antes = llamadas.length;
+  await cargarArte({ cargar: leerSvg });
+  assert.equal(llamadas.length, antes, 'la segunda llamada no vuelve a pedir ficheros');
+});
+
+test('si un SVG propio no carga, cargarArte falla y no deja la app a medias', async () => {
+  const mod = await import(`../js/arte.js?fallo=${Date.now()}`);
+  await assert.rejects(
+    mod.cargarArte({ cargar: async () => Promise.reject(new Error('404')) }),
+    /404/,
+    'el fallo llega a main.js',
+  );
+  assert.equal(mod.dibujo('destello'), null, 'no se guarda una pieza a medias');
 });
 
 test('los objetivos de los cuatro mundos son pictogramas ARASAAC', () => {
   const esperados = { navidad: 'regalo', animalitos: 'gato', futbol: 'balon', amarillo: 'carita' };
   assert.deepEqual(Object.fromEntries(MUNDOS.map((m) => [m.id, m.objetivo])), esperados);
   for (const m of MUNDOS) {
-    assert.equal(m.imagen, imagenArasaac(m.objetivo), `${m.id}: la imagen es la del objetivo`);
+    assert.equal(m.imagen, imagen(m.objetivo), `${m.id}: la imagen es la del objetivo`);
   }
 });
 
@@ -94,21 +197,19 @@ test('cada carta de parejas, refuerzo y sprite es un pictograma ARASAAC', () => 
   for (const m of MUNDOS) {
     for (const campo of ['parejas', 'sprites']) {
       for (const concepto of m[campo]) {
-        assert.ok(PICTOGRAMAS_ARASAAC[concepto], `${m.id}.${campo}: «${concepto}» no tiene pictograma`);
+        assert.equal(pieza(concepto)?.tipo, 'arasaac', `${m.id}.${campo}: «${concepto}» no es ARASAAC`);
       }
     }
-    assert.ok(PICTOGRAMAS_ARASAAC[m.refuerzo], `${m.id}: el refuerzo es un pictograma`);
+    assert.equal(pieza(m.refuerzo)?.tipo, 'arasaac', `${m.id}: el refuerzo es un pictograma`);
   }
 });
 
 test('lo que se transformó deja de usar el dibujo propio', () => {
-  const propiosEnMundos = MUNDOS.flatMap((m) => [m.objetivo, ...m.parejas, m.refuerzo]).filter(
-    (n) => PICTOGRAMAS[n],
-  );
+  const propiosEnMundos = MUNDOS.flatMap((m) => [m.objetivo, ...m.parejas, m.refuerzo]).filter(esPropio);
   assert.deepEqual(propiosEnMundos, [], 'objetivos, cartas y refuerzos ya no se dibujan a mano');
-  assert.ok(!PICTOGRAMAS[MECANICAS.clickEstatico.icono], 'el icono de click estático no es el balón de ARASAAC');
+  assert.ok(!esPropio(MECANICAS.clickEstatico.icono), 'el icono de click estático no es el balón de ARASAAC');
   for (const p of PEGATINAS) {
-    assert.ok(PICTOGRAMAS_ARASAAC[p.pictograma], `pegatina ${p.id}: pictograma de ARASAAC`);
+    assert.equal(pieza(p.pictograma)?.tipo, 'arasaac', `pegatina ${p.id}: pictograma de ARASAAC`);
     assert.equal(p.icono, undefined, `pegatina ${p.id}: ya no lleva dibujo propio`);
   }
 });
@@ -116,7 +217,15 @@ test('lo que se transformó deja de usar el dibujo propio', () => {
 test('el mismo concepto usa el mismo pictograma en carta, objetivo y pegatina', () => {
   const futbol = MUNDOS.find((m) => m.id === 'futbol');
   const balon = PEGATINAS.find((p) => p.id === 'balon');
-  assert.equal(imagenArasaac(balon.pictograma), futbol.imagen);
+  assert.equal(imagen(balon.pictograma), futbol.imagen);
   const regalo = PEGATINAS.find((p) => p.id === 'regalo');
-  assert.equal(imagenArasaac(regalo.pictograma), MUNDOS.find((m) => m.id === 'navidad').imagen);
+  assert.equal(imagen(regalo.pictograma), MUNDOS.find((m) => m.id === 'navidad').imagen);
+});
+
+test('no queda ningún dibujo de contenido inline en JS', () => {
+  for (const fichero of ['main.js', 'pictogramas.js', 'escena-parejas.js']) {
+    const js = leer(`js/${fichero}`);
+    assert.doesNotMatch(js, /<svg[\s>]/i, `${fichero}: sin SVG inline`);
+    assert.doesNotMatch(js, /<path[\s>]|<circle[\s>]|<ellipse[\s>]/i, `${fichero}: sin dibujo inline`);
+  }
 });
