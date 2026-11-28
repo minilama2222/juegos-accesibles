@@ -41,5 +41,7 @@ juicios que un check automático no puede sustituir.
 
 - `docs/adr/0001-sistema-de-movimiento.md`: capas, curvas y movimiento reducido.
 - `docs/adr/0003-arte-arasaac-primero.md`: arte y licencias (sustituye a 0002).
+- `docs/adr/0004-catalogo-de-piezas.md`: ids, ficheros y manifiesto del arte (complementa a 0003).
+- `GLOSSARY.md`: vocabulario de arte (pieza, catálogo, fuente, variante, reserva, fondo, efecto).
 - `docs/specs/0001-serie-punteria-raton.md`: producto y costuras de test.
 - `.scratch/juegos-punteria/README.md`: estado de los tickets.

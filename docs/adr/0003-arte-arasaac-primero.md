@@ -3,6 +3,9 @@
 - Estado: aceptado
 - Fecha: 2026-11-27
 - Sustituye: `0002-arte-arasaac.md` (que limitaba ARASAAC a los cuatro objetivos).
+- Complementado por: [`0004-catalogo-de-piezas.md`](0004-catalogo-de-piezas.md), que decide dónde
+  vive y cómo se identifica cada pieza. Este ADR decide *qué arte se usa*. Vocabulario en
+  [`GLOSSARY.md`](../../GLOSSARY.md).
 
 ## Contexto
 
