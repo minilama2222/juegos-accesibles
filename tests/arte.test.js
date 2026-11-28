@@ -89,9 +89,9 @@ test('la ficha de cada pieza está completa y con un tipo conocido', () => {
   }
 });
 
-test('las piezas propias son boceto hasta la auditoría; ARASAAC y fondos, aprobados', () => {
+test('toda pieza propia declara un estado auditado; ARASAAC y fondos siguen aprobados', () => {
   for (const p of Object.values(PIEZAS)) {
-    if (p.tipo === 'propio') assert.equal(p.estado, 'boceto', `${p.id}: pieza propia sin auditar`);
+    if (p.tipo === 'propio') assert.ok(ESTADOS.includes(p.estado), `${p.id}: estado auditado`);
     else assert.equal(p.estado, 'aprobado', `${p.id}: arte ya elegido`);
   }
 });

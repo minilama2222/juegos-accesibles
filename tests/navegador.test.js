@@ -4,6 +4,13 @@ import { spawn } from 'node:child_process';
 import net from 'node:net';
 import { chromium } from 'playwright';
 import { MECANICAS, ORDEN } from '../js/contenido.js';
+import { PIEZAS } from '../js/arte.js';
+
+// El estado no se congela: sale del manifiesto, que a su vez sigue la
+// auditoría de docs/arte/auditoria.md. Así el test no obliga a que todo esté
+// en boceto ni a que todo esté aprobado.
+const PROPIAS_BOCETO = Object.values(PIEZAS).filter((p) => p.tipo === 'propio' && p.estado === 'boceto').length;
+const BOCETO = Object.values(PIEZAS).filter((p) => p.estado === 'boceto').length;
 
 let servidor;
 let puerto;
@@ -1510,6 +1517,11 @@ test('la galería del catálogo pinta las 59 piezas, agrupadas y sin fuentes rot
     const resumen = await p.textContent('#resumen');
     assert.match(resumen, /59 de 59 piezas/, `el resumen cuenta el catálogo entero: «${resumen}»`);
     assert.match(resumen, /23 propias, 32 ARASAAC y 4 fondos/, 'el reparto por tipo es el del manifiesto');
+    assert.match(
+      resumen,
+      new RegExp(`Quedan ${BOCETO} piezas en boceto`),
+      `el resumen cuenta las pendientes: «${resumen}»`,
+    );
     assert.equal(await p.locator('.pieza').count(), 59, 'pinta una ficha por pieza');
 
     for (const [tipo, cuantas] of [['propio', 23], ['arasaac', 32], ['fondo', 4]]) {
@@ -1536,11 +1548,30 @@ test('la galería del catálogo filtra por tipo y estado desde la URL', async ()
   try {
     const p = await b.newPage({ viewport: { width: 1400, height: 1000 } });
     const errores = await abrirCatalogo(p, '?tipo=propio&estado=boceto');
-    assert.match(await p.textContent('#resumen'), /23 de 59 piezas/, 'solo las propias en boceto');
-    assert.equal(await p.locator('.pieza').count(), 23);
+    assert.match(
+      await p.textContent('#resumen'),
+      new RegExp(`${PROPIAS_BOCETO} de 59 piezas`),
+      'solo las propias en boceto',
+    );
+    assert.equal(await p.locator('.pieza').count(), PROPIAS_BOCETO);
     assert.equal(await p.locator('#grupo-propio').count(), 1);
     assert.equal(await p.locator('#grupo-arasaac').count(), 0, 'el filtro no deja ARASAAC');
     assert.equal(await p.locator('#grupo-fondo').count(), 0, 'el filtro no deja fondos');
+
+    await p.goto(`${URL_BASE()}catalogo.html?estado=boceto`);
+    await p.waitForFunction(() => !/Cargando/.test(document.querySelector('#resumen')?.textContent ?? ''));
+    await p.waitForSelector('#grupo-propio', { timeout: 20000 });
+    assert.match(
+      await p.textContent('#resumen'),
+      new RegExp(`${BOCETO} de 59 piezas`),
+      'el filtro de estado enseña todas las pendientes',
+    );
+    assert.equal(await p.locator('.pieza').count(), BOCETO, 'una ficha por pieza pendiente');
+    assert.match(
+      await p.textContent('#resumen'),
+      new RegExp(`Quedan ${BOCETO} piezas en boceto`),
+      'el contador coincide con las fichas pendientes',
+    );
 
     await p.goto(`${URL_BASE()}catalogo.html?tipo=fondo`);
     await p.waitForFunction(() => !/Cargando/.test(document.querySelector('#resumen')?.textContent ?? ''));

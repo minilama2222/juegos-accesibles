@@ -17,39 +17,40 @@ const dataUri = (cadena) => 'data:image/svg+xml;charset=utf-8,' + encodeURICompo
 
 // Piezas propias: id, nombre, estado, tamaños en px, usos, nota y —si la hay—
 // la pieza de la que es variante. El fichero es siempre
-// `assets/propios/<id>.svg` y su lienzo, de 120×120. Todas están en `boceto`
-// hasta la auditoría visual del ticket 17.
+// `assets/propios/<id>.svg` y su lienzo, de 120×120. El estado sale de la
+// auditoría visual de `docs/arte/auditoria.md` (ticket 17): `boceto` es una
+// pieza pendiente de rediseño; `aprobado`, una que ya se lee a 40/100/300.
 const PROPIAS = [
   // Iconos de las mecánicas (≈150 px).
-  ['destello', 'Destello', 'boceto', [150], ['menú: icono de causa-efecto'], 'Un golpe que revienta en chispas.'],
-  ['aguantar', 'Aguantar', 'boceto', [150], ['menú: icono de hover'], 'La bola dentro de un aro que se llena.'],
-  ['clickEstatico', 'Click estático', 'boceto', [150], ['menú: icono de click estático'], 'Una diana quieta con el cursor de clic encima.'],
+  ['destello', 'Destello', 'aprobado', [150], ['menú: icono de causa-efecto'], 'Un golpe que revienta en chispas.'],
+  ['aguantar', 'Aguantar', 'aprobado', [150], ['menú: icono de hover'], 'La bola dentro de un aro que se llena.'],
+  ['clickEstatico', 'Click estático', 'aprobado', [150], ['menú: icono de click estático'], 'Una diana quieta con el cursor de clic encima.'],
   ['aparicion', 'Aparición', 'boceto', [150], ['menú: icono de aparición'], 'Un reloj que marca la espera.'],
-  ['movimiento', 'Movimiento lento', 'boceto', [150], ['menú: icono de movimiento lento'], 'Un recorrido en bucle con la bola en marcha.'],
+  ['movimiento', 'Movimiento lento', 'aprobado', [150], ['menú: icono de movimiento lento'], 'Un recorrido en bucle con la bola en marcha.'],
   ['porteria', 'Portería', 'boceto', [150], ['menú: icono de tiro a portería'], 'El marco con huecos y el balón dentro.'],
   ['arrastre', 'Arrastre', 'boceto', [150], ['menú: icono de arrastre'], 'Un dibujo que se lleva hasta su zona de guiones.'],
   // Iconos del tablero de parejas, con la rejilla ya dibujada.
-  ['parejas4', 'Parejas de 4', 'boceto', [150], ['menú: tablero de 4 parejas'], 'Cuatro columnas y dos filas de cartas.'],
-  ['parejas6', 'Parejas de 6', 'boceto', [150], ['menú: tablero de 6 parejas'], 'Cuatro columnas y tres filas de cartas.'],
-  ['parejas8', 'Parejas de 8', 'boceto', [150], ['menú: tablero de 8 parejas'], 'Cuatro columnas y cuatro filas de cartas.'],
+  ['parejas4', 'Parejas de 4', 'aprobado', [150], ['menú: tablero de 4 parejas'], 'Cuatro columnas y dos filas de cartas.'],
+  ['parejas6', 'Parejas de 6', 'aprobado', [150], ['menú: tablero de 6 parejas'], 'Cuatro columnas y tres filas de cartas.'],
+  ['parejas8', 'Parejas de 8', 'aprobado', [150], ['menú: tablero de 8 parejas'], 'Cuatro columnas y cuatro filas de cartas.'],
 
   // Controles del menú (40–50 px).
   ['lugar', 'Lugar', 'boceto', [48], ['menú: cambiar de mundo'], 'Una casa rellena con el color del mundo (currentColor).'],
-  ['sonido', 'Sonido', 'boceto', [48], ['menú y partida: activar efectos'], 'Altavoz con ondas.'],
-  ['silencio', 'Silencio', 'boceto', [48], ['menú y partida: silenciar efectos'], 'El mismo altavoz, tachado.', 'sonido'],
-  ['musica', 'Música', 'boceto', [48], ['menú y partida: poner música'], 'Dos notas musicales.'],
-  ['musicaApagada', 'Música apagada', 'boceto', [48], ['menú y partida: quitar música'], 'Las notas, tachadas.', 'musica'],
-  ['pantalla', 'Pantalla completa', 'boceto', [48], ['menú y partida: entrar en pantalla completa'], 'Esquinas hacia fuera.'],
-  ['pantallaSalir', 'Salir de pantalla completa', 'boceto', [48], ['menú y partida: salir de pantalla completa'], 'Esquinas hacia dentro.', 'pantalla'],
+  ['sonido', 'Sonido', 'aprobado', [48], ['menú y partida: activar efectos'], 'Altavoz con ondas.'],
+  ['silencio', 'Silencio', 'aprobado', [48], ['menú y partida: silenciar efectos'], 'El mismo altavoz, tachado.', 'sonido'],
+  ['musica', 'Música', 'aprobado', [48], ['menú y partida: poner música'], 'Dos notas musicales.'],
+  ['musicaApagada', 'Música apagada', 'aprobado', [48], ['menú y partida: quitar música'], 'Las notas, tachadas.', 'musica'],
+  ['pantalla', 'Pantalla completa', 'aprobado', [48], ['menú y partida: entrar en pantalla completa'], 'Esquinas hacia fuera.'],
+  ['pantallaSalir', 'Salir de pantalla completa', 'aprobado', [48], ['menú y partida: salir de pantalla completa'], 'Esquinas hacia dentro.', 'pantalla'],
   ['coleccion', 'Colección', 'boceto', [48], ['menú: mis pegatinas'], 'Una caja abierta llena de pegatinas.'],
   ['tactil', 'Táctil', 'boceto', [48], ['menú: aviso de puntero táctil'], 'Una mano con el dedo índice.'],
-  ['volver', 'Volver', 'boceto', [48], ['colección: volver al menú'], 'Flecha de trazo gordo hacia atrás.'],
+  ['volver', 'Volver', 'aprobado', [48], ['colección: volver al menú'], 'Flecha de trazo gordo hacia atrás.'],
 
   // El gesto del refuerzo del monstruo amarillo (≈50 px).
-  ['chispa', 'Chispa', 'boceto', [50], ['refuerzo del monstruo amarillo'], 'Estrella de cuatro puntas; es un gesto, no un objeto.'],
+  ['chispa', 'Chispa', 'aprobado', [50], ['refuerzo del monstruo amarillo'], 'Estrella de cuatro puntas; es un gesto, no un objeto.'],
 
   // Reserva única: no es contenido, solo evita un `src` vacío.
-  ['sin-dibujo', 'Sin dibujo', 'boceto', [50], ['reserva: sustituye a una pieza que falta'], 'Estrella de cuatro puntas cuando no hay dibujo que pintar.'],
+  ['sin-dibujo', 'Sin dibujo', 'aprobado', [50], ['reserva: sustituye a una pieza que falta'], 'Estrella de cuatro puntas cuando no hay dibujo que pintar.'],
 
   // Navegación de partida.
   ['otro-juego', 'Otro juego', 'boceto', [72], ['partida: volver al menú'], 'Flecha de salida, la única navegación de la partida.'],
