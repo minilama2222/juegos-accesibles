@@ -216,6 +216,9 @@ export async function arrancarMovimientoLento({
       ]);
       sincronizarDibujo();
       apareceEn = juego.time();
+      // La velocidad oficial existe desde el primer fotograma: quien lea el
+      // estado nada más empezar no ve un 0 que nunca se pinta.
+      estado.velocidad = velocidadEfectiva(velocidadBase, ayuda.parametros().factorVelocidad);
       estado.lista = true;
       entrada(mundo.sonidos?.entrada);
       alCambiar?.(oficial());

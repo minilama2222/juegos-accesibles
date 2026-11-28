@@ -10,7 +10,7 @@
 | `parejas4` | aprobado | Ninguno relevante: se distinguen cuatro columnas y dos filas a 40 px. | — | Legible a 40/100/300; las cartas tienen contorno y relleno propios. |
 | `parejas6` | aprobado | Ninguno relevante: se distinguen cuatro columnas y tres filas a 40 px. | — | Legible a 40/100/300; las cartas tienen contorno y relleno propios. |
 | `parejas8` | aprobado | Ninguno relevante: la retícula de cuatro por cuatro se lee incluso a 40 px. | — | Legible a 40/100/300; las cartas mantienen el contorno a tamaño pequeño. |
-| `lugar` | boceto | Es una silueta de un solo tono en `currentColor`: sobre oscuro se pierde y no tiene contorno. | alta | Añadir contorno claro y un segundo tono; el color del mundo debe ser un acento, no toda la casa. |
+| `lugar` | aprobado | Ninguno relevante: la casa de dos tonos y su contorno se leen a 40 px. | — | Rediseñada en la corrección: cuerpo blanco con contorno oscuro y tejado/puerta en el color del mundo (currentColor); legible a 40/100/150. |
 | `sonido` | aprobado | Ninguno relevante: altavoz y ondas se leen a 40 px sobre los seis fondos. | — | Legible a 40/100/300; las ondas tienen grosor suficiente. |
 | `silencio` | aprobado | Ninguno relevante: el altavoz tachado se reconoce a 40 px. | — | Legible a 40/100/300; la cruz roja conserva contraste sobre todos los fondos. |
 | `musica` | aprobado | Ninguno relevante: las dos notas se leen a 40 px. | — | Legible a 40/100/300; la silueta blanca tiene contraste en los seis fondos. |
@@ -22,4 +22,4 @@
 | `volver` | aprobado | Ninguno relevante: la flecha de trazo grueso se lee a 40 px. | — | Legible a 40/100/300; el punto final equilibra la flecha. |
 | `chispa` | aprobado | Ninguno relevante: la estrella de cuatro puntas conserva su silueta a 40 px. | — | Legible a 40/100/300; el contorno blanco la separa de cualquier fondo. |
 | `sin-dibujo` | aprobado | Ninguno relevante: la estrella de reserva se reconoce a 40 px. | — | Legible a 40/100/300; mantiene el contorno que la hace visible en los seis fondos. |
-| `otro-juego` | boceto | Es una flecha negra sin contorno: desaparece sobre el fondo oscuro y el punto final sobra. | alta | Pasar a dos tonos con contorno claro y quitar el punto que no aporta dirección. |
+| `otro-juego` | aprobado | Ninguno relevante: la flecha de dos tonos y su contorno se leen a 40 px. | — | Rediseñada en la corrección: flecha amarilla con contorno oscuro y sin el punto final; legible a 40/100/150. |

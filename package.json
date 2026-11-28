@@ -7,7 +7,9 @@
     "test:unit": "find tests -name '*.test.js' ! -name 'navegador.test.js' -print0 | xargs -0 node --test",
     "test:browser": "node --test tests/navegador.test.js",
     "check": "find js tests -name '*.js' -print0 | xargs -0 -n1 node --check && npm run test:unit",
-    "arasaac:licencia": "node scripts/arasaac-licencia.mjs",
+    "arasaac:licencia": "node scripts/arasaac-licencia.mjs --scrape",
+    "arte:indice": "node scripts/arte-indice.mjs",
+    "arte:auditoria": "node scripts/arte-auditoria.mjs",
     "verificar-pages": "bash scripts/verificar-pages.sh",
     "serve": "python3 -m http.server 8080"
   },

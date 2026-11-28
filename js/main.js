@@ -1,6 +1,6 @@
 import { arrancarEscena } from './escena.js';
 import { MUNDOS, MECANICAS, ORDEN, mundoPorId } from './contenido.js';
-import { imagen, fondo, cargarArte } from './arte.js';
+import { imagenSegura, fondo, cargarArte } from './arte.js';
 import { accionDeDestino, guardarMundo, leerMundo, leerAvatar, guardarAvatar, siguienteAvatar } from './menu.js';
 import { crearEstela } from './estela.js';
 import { crearConfeti, avanzarConfeti, quedanVisibles } from './confeti.js';
@@ -64,16 +64,12 @@ function fondoDe(m) {
   return `<div class="fondo${estado.vista === 'menu' ? ' fondo--menu' : ''}" aria-hidden="true">${fondo(m).generar(m)}</div>`;
 }
 
-// Toda imagen sale del catálogo. Si un nombre no existe (o aún no se cargó),
-// la reserva es `sin-dibujo`: nunca un `src` vacío.
-function imagenDe(id) {
-  return imagen(id) ?? imagen('sin-dibujo');
-}
+// Toda imagen sale del catálogo. `imagenSegura` centraliza la reserva
+// `sin-dibujo`: nunca un `src` vacío.
 
 // La pegatina pinta su pictograma; si faltara, la reserva.
 function dibujoPegatina(p) {
-  const src = imagen(p.pictograma);
-  return src ? `<img alt="" src="${src}">` : `<img alt="" src="${imagenDe('sin-dibujo')}">`;
+  return `<img alt="" src="${imagenSegura(p.pictograma)}">`;
 }
 
 function publicar(extra = {}) {
@@ -170,7 +166,7 @@ function botonEfectos() {
   const { efectos } = estadoSonido();
   return `<button class="herramienta" data-accion="efectos" data-estado="${efectos ? 'apagado' : 'encendido'}"
             aria-pressed="${efectos}" aria-label="${efectos ? 'Activar los efectos de sonido' : 'Silenciar los efectos de sonido'}">
-            <img alt="" src="${imagenDe(efectos ? 'silencio' : 'sonido')}">
+            <img alt="" src="${imagenSegura(efectos ? 'silencio' : 'sonido')}">
           </button>`;
 }
 
@@ -178,7 +174,7 @@ function botonMusica() {
   const { musica } = estadoSonido();
   return `<button class="herramienta" data-accion="musica" data-estado="${musica ? 'encendida' : 'apagada'}"
             aria-pressed="${musica}" aria-label="${musica ? 'Quitar la música' : 'Poner música'}">
-            <img alt="" src="${imagenDe(musica ? 'musica' : 'musicaApagada')}">
+            <img alt="" src="${imagenSegura(musica ? 'musica' : 'musicaApagada')}">
           </button>`;
 }
 
@@ -187,7 +183,7 @@ function botonPantalla() {
   return `<button class="herramienta" data-accion="pantalla-completa"
             data-estado="${activa ? 'activa' : 'inactiva'}" aria-pressed="${activa}"
             aria-label="${activa ? 'Salir de pantalla completa' : 'Pantalla completa'}">
-            <img alt="" src="${imagenDe(activa ? 'pantallaSalir' : 'pantalla')}">
+            <img alt="" src="${imagenSegura(activa ? 'pantallaSalir' : 'pantalla')}">
           </button>`;
 }
 
@@ -196,7 +192,7 @@ function botonPantalla() {
 function avisoTactil() {
   if (!hayPunteroGrueso()) return '';
   return `<span class="aviso aviso--tactil" role="status" aria-label="${AVISO_TACTIL}">
-            <img alt="" src="${imagenDe('tactil')}">
+            <img alt="" src="${imagenSegura('tactil')}">
           </span>`;
 }
 
@@ -207,7 +203,7 @@ function actualizarControlesPantalla() {
     b.setAttribute('aria-pressed', String(activa));
     b.setAttribute('aria-label', activa ? 'Salir de pantalla completa' : 'Pantalla completa');
     const img = b.querySelector('img');
-    if (img) img.src = imagenDe(activa ? 'pantallaSalir' : 'pantalla');
+    if (img) img.src = imagenSegura(activa ? 'pantallaSalir' : 'pantalla');
   });
 }
 
@@ -224,11 +220,11 @@ function render() {
         <div class="herramientas herramientas--izquierda">
           <button class="herramienta herramienta--lugar" data-accion="lugar"
                   aria-label="Cambiar de mundo" style="--tinta:${mundoMenu.paleta[2]}">
-            <img alt="" src="${imagenDe('lugar')}">
+            <img alt="" src="${imagenSegura('lugar')}">
           </button>
           <button class="herramienta herramienta--premio" data-accion="coleccion"
                   data-ganadas="${ganadas}" aria-label="Mis pegatinas">
-            <img alt="" src="${imagenDe('coleccion')}">
+            <img alt="" src="${imagenSegura('coleccion')}">
           </button>
         </div>
         <nav class="mundos" aria-label="Elige un mundo">
@@ -269,7 +265,7 @@ function botonAvatar() {
   return `
     <button class="herramienta herramienta--avatar" data-accion="avatar"
             data-avatar="${estado.avatarId}" aria-label="Cambiar mi avatar">
-      <img alt="" src="${imagenDe(estado.avatarId)}">
+      <img alt="" src="${imagenSegura(estado.avatarId)}">
     </button>`;
 }
 
@@ -286,7 +282,7 @@ function botonJuego(id, parejas) {
 // de color (p. ej. `destello`) o un SVG propio del menú (p. ej. `porteria`).
 function dibujoMecanica(id, parejas) {
   const nombre = iconoMecanica(id, parejas);
-  return imagenDe(nombre);
+  return imagenSegura(nombre);
 }
 
 function iconoMecanica(id, parejas) {
@@ -324,7 +320,7 @@ function renderColeccion() {
     <section class="coleccion" style="--fondo:${mundoMenu.fondo};--acento:${mundoMenu.acento}">
       ${fondoDe(mundoMenu)}
       <button class="volver" data-accion="volver" aria-label="Volver al menú">
-        <img alt="" src="${imagenDe('volver')}">
+        <img alt="" src="${imagenSegura('volver')}">
       </button>
       <div class="herramientas herramientas--coleccion">${botonEfectos()}${botonMusica()}${botonPantalla()}</div>
       <div class="pegatinas" role="list" aria-label="Mis pegatinas">
@@ -351,14 +347,14 @@ function actualizarControlesSonido() {
     b.setAttribute('aria-pressed', String(efectos));
     b.setAttribute('aria-label', efectos ? 'Activar los efectos de sonido' : 'Silenciar los efectos de sonido');
     const img = b.querySelector('img');
-    if (img) img.src = imagenDe(efectos ? 'silencio' : 'sonido');
+    if (img) img.src = imagenSegura(efectos ? 'silencio' : 'sonido');
   });
   document.querySelectorAll('[data-accion="musica"]').forEach((b) => {
     b.dataset.estado = musica ? 'encendida' : 'apagada';
     b.setAttribute('aria-pressed', String(musica));
     b.setAttribute('aria-label', musica ? 'Quitar la música' : 'Poner música');
     const img = b.querySelector('img');
-    if (img) img.src = imagenDe(musica ? 'musica' : 'musicaApagada');
+    if (img) img.src = imagenSegura(musica ? 'musica' : 'musicaApagada');
   });
 }
 
@@ -406,7 +402,7 @@ function cambiarAvatar() {
     boton.dataset.avatar = estado.avatarId;
     const img = boton.querySelector('img');
     if (!img) continue;
-    img.src = imagenDe(estado.avatarId);
+    img.src = imagenSegura(estado.avatarId);
     const gsap = window.gsap;
     if (gsap && !prefiereMenosMovimiento()) {
       gsap.fromTo(
@@ -420,7 +416,7 @@ function cambiarAvatar() {
   const puntero = document.querySelector('#puntero img');
   if (puntero) {
     puntero.dataset.puntero = estado.avatarId;
-    puntero.src = imagenDe(estado.avatarId);
+    puntero.src = imagenSegura(estado.avatarId);
   }
   publicar();
 }
@@ -472,10 +468,10 @@ async function jugar(mecanicaId, opciones = {}) {
       <canvas class="estallidos" id="estallidos" aria-hidden="true"></canvas>
       <div class="sellos" id="sellos" aria-hidden="true"></div>
       <div class="puntero" id="puntero" aria-hidden="true">
-        <img alt="" data-puntero="${estado.avatarId}" src="${imagenDe(estado.avatarId)}">
+        <img alt="" data-puntero="${estado.avatarId}" src="${imagenSegura(estado.avatarId)}">
       </div>
       <button class="salir" id="otro-juego" data-accion="otro-juego" aria-label="Otro juego">
-        <img alt="" src="${imagenDe('otro-juego')}">
+        <img alt="" src="${imagenSegura('otro-juego')}">
       </button>
       <div class="herramientas herramientas--juego">${botonEfectos()}${botonMusica()}${botonPantalla()}</div>
     </section>`;
@@ -549,7 +545,7 @@ function mostrarSello(punto, mundo) {
   const img = document.createElement('img');
   img.alt = '';
   img.dataset.refuerzo = mundo.refuerzo;
-  img.src = imagen(mundo.refuerzo) ?? imagen('sin-dibujo');
+  img.src = imagenSegura(mundo.refuerzo);
   caja.appendChild(img);
   capa.appendChild(caja);
 

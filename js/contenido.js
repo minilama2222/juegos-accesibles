@@ -3,8 +3,9 @@
 // no es del mundo: es la cara que el niño eligió en el menú.
 // Todo lo que se nombra es un pictograma ARASAAC, referido por su concepto en
 // `js/arasaac.js`; el dibujo propio queda para iconos y gestos
-// (docs/adr/0003-arte-arasaac-primero.md). Sin IP real.
-import { imagenArasaac } from './arasaac.js';
+// (docs/adr/0003-arte-arasaac-primero.md). La imagen se pide al catálogo, que
+// es la única puerta al arte. Sin IP real.
+import { imagen } from './arte.js';
 export const MUNDOS = [
   {
     id: 'navidad',
@@ -14,7 +15,7 @@ export const MUNDOS = [
     paleta: ['#0b3d2e', '#e53935', '#a5d6a7', '#ffffff', '#ffd54f'],
     fondoArte: 'navidad',
     objetivo: 'regalo',
-    imagen: imagenArasaac('regalo'),
+    imagen: imagen('regalo'),
     refuerzo: 'copo',
     sprites: ['regalo', 'estrella', 'canica', 'reno'],
     // Ocho pictogramas del mundo para el tablero de parejas.
@@ -34,7 +35,7 @@ export const MUNDOS = [
     paleta: ['#2e6b3d', '#f9a825', '#aed581', '#fafafa', '#795548'],
     fondoArte: 'animalitos',
     objetivo: 'gato',
-    imagen: imagenArasaac('gato'),
+    imagen: imagen('gato'),
     refuerzo: 'huella',
     sprites: ['gato', 'perro', 'pato', 'vaca'],
     parejas: ['gato', 'perro', 'pato', 'vaca', 'huevo', 'hueso', 'pez', 'huella'],
@@ -53,7 +54,7 @@ export const MUNDOS = [
     paleta: ['#1b5e20', '#ffffff', '#2e7d32', '#ffd54f', '#4fc3f7'],
     fondoArte: 'futbol',
     objetivo: 'balon',
-    imagen: imagenArasaac('balon'),
+    imagen: imagen('balon'),
     refuerzo: 'silbato',
     sprites: ['balon', 'botas', 'trofeo', 'bandera'],
     parejas: ['balon', 'botas', 'trofeo', 'bandera', 'silbato', 'guante', 'camiseta', 'cono'],
@@ -72,7 +73,7 @@ export const MUNDOS = [
     paleta: ['#3f51b5', '#ffeb3b', '#9fa8da', '#ffffff', '#e53935'],
     fondoArte: 'amarillo',
     objetivo: 'carita',
-    imagen: imagenArasaac('carita'),
+    imagen: imagen('carita'),
     // Lo que se nombra sigue siendo ARASAAC (el sol sustituye a la chispa en
     // cartas y sprites); el refuerzo es el gesto propio de la chispa.
     refuerzo: 'chispa',

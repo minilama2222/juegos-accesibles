@@ -6,6 +6,7 @@ import { PIEZAS, pieza } from '../js/arte.js';
 import { PICTOGRAMAS_ARASAAC } from '../js/arasaac.js';
 import { MUNDOS, MECANICAS } from '../js/contenido.js';
 import { PEGATINAS } from '../js/pegatinas.js';
+import { auditoriaMarkdown } from '../scripts/arte-auditoria.mjs';
 
 // Guardarraíles del catálogo (docs/adr/0004-catalogo-de-piezas.md, ticket 16):
 // el manifiesto, los ficheros de `assets/` y los usos reales tienen que contar
@@ -26,21 +27,9 @@ const RESERVA = 'sin-dibujo';
 const piezas = () => Object.values(PIEZAS);
 const deTipo = (tipo) => piezas().filter((p) => p.tipo === tipo);
 
-// La auditoría es la fuente de verdad del estado de cada pieza propia. Se lee
-// del Markdown para que una decisión visual no viva solo en la cabeza de quien
-// la tomó: si el manifiesto y la tabla se separan, este test lo dice.
-const leerAuditoria = () => {
-  const filas = new Map();
-  for (const linea of leer('docs/arte/auditoria.md').split('\n')) {
-    const celdas = linea.split('|').map((c) => c.trim());
-    if (celdas.length < 7) continue;
-    const id = celdas[1].replace(/`/g, '');
-    const estado = celdas[2];
-    if (!/^[a-z][\w-]*$/.test(id) || !ESTADOS.includes(estado)) continue;
-    filas.set(id, estado);
-  }
-  return filas;
-};
+// La auditoría se genera desde el manifiesto: una decisión visual no vive solo
+// en la cabeza de quien la tomó. Si la tabla y `js/arte.js` se separan, este
+// test lo dice antes de publicar.
 
 test('el manifiesto no repite ids y cada ficha se identifica con el suyo', () => {
   const ids = piezas().map((p) => p.id);
@@ -79,21 +68,17 @@ test('cada pieza propia tiene su SVG y cada SVG de assets/propios tiene su ficha
   assert.deepEqual(fichas, ficheros, 'las fichas propias y los SVG de assets/propios no coinciden');
 });
 
-test('la auditoría cubre las 23 piezas propias y coincide con el manifiesto', () => {
+test('la auditoría se regenera desde el manifiesto y coincide línea a línea', () => {
   assert.ok(existe('docs/arte/auditoria.md'), 'falta docs/arte/auditoria.md');
-  const auditoria = leerAuditoria();
+  assert.equal(
+    leer('docs/arte/auditoria.md').trimEnd(),
+    auditoriaMarkdown(PIEZAS).trimEnd(),
+    'docs/arte/auditoria.md está desfasada: ejecuta npm run arte:auditoria',
+  );
   const propias = deTipo('propio');
-  assert.equal(auditoria.size, propias.length, 'la auditoría no tiene una fila por pieza propia');
+  assert.equal(propias.length, 23, 'el manifiesto declara 23 piezas propias');
   for (const p of propias) {
-    assert.ok(auditoria.has(p.id), `${p.id}: no aparece en docs/arte/auditoria.md`);
-    assert.equal(
-      p.estado,
-      auditoria.get(p.id),
-      `${p.id}: el manifiesto dice «${p.estado}» y la auditoría «${auditoria.get(p.id)}»`,
-    );
-  }
-  for (const id of auditoria.keys()) {
-    assert.equal(pieza(id)?.tipo, 'propio', `${id}: la auditoría incluye una pieza que no es propia`);
+    assert.ok(p.problema && p.prioridad, `${p.id}: el manifiesto declara problema y prioridad`);
   }
 });
 
@@ -229,12 +214,51 @@ test('toda mecánica implementada tiene un icono de menú que es una pieza, no l
   }
 });
 
-test('no hay SVG inline en js/ fuera de arte.js, fondos.js y svg.js', () => {
-  const permitidos = new Set(['arte.js', 'fondos.js', 'svg.js']);
+test('no hay SVG inline en js/ fuera de arte.js y fondos.js', () => {
+  const permitidos = new Set(['arte.js', 'fondos.js']);
   for (const fichero of readdirSync(ruta('js')).filter((f) => f.endsWith('.js'))) {
     if (permitidos.has(fichero)) continue;
     assert.doesNotMatch(leer(`js/${fichero}`), /<svg[\s>]/i, `js/${fichero}: SVG inline fuera del catálogo`);
   }
+});
+
+test('el índice de assets/propios coincide con el directorio y con las fichas propias', () => {
+  assert.ok(existe('assets/propios/indice.json'), 'falta assets/propios/indice.json: ejecuta npm run arte:indice');
+  const indice = JSON.parse(leer('assets/propios/indice.json'));
+  const ficheros = readdirSync(ruta('assets/propios'))
+    .filter((f) => f.endsWith('.svg'))
+    .sort((a, b) => a.localeCompare(b, 'en'));
+  assert.equal(indice.directorio, 'assets/propios');
+  assert.deepEqual(indice.ficheros, ficheros, 'el índice no coincide con los SVG del directorio');
+  assert.deepEqual(
+    indice.ficheros.map((f) => f.replace(/\.svg$/, '')).sort(),
+    deTipo('propio').map((p) => p.id).sort(),
+    'el índice y las piezas propias del manifiesto no coinciden',
+  );
+});
+
+test('los iconos propios de dos tonos conservan contorno y relleno', () => {
+  for (const id of ['otro-juego', 'lugar']) {
+    const svg = leer(`assets/propios/${id}.svg`);
+    const fijos = new Set(
+      [...svg.matchAll(/(?:fill|stroke)="#([0-9a-f]{6})"/gi)].map((m) => m[1].toLowerCase()),
+    );
+    assert.ok(fijos.size >= 2, `${id}: necesita al menos dos tonos fijos, no una silueta plana`);
+    assert.match(svg, /stroke-width="\d/, `${id}: el contorno necesita grosor para leerse a 40 px`);
+  }
+  assert.match(leer('assets/propios/lugar.svg'), /currentColor/, 'lugar usa el color del mundo como acento');
+});
+
+test('los scripts de licencia, índice y auditoría están declarados', () => {
+  const scripts = JSON.parse(leer('package.json')).scripts;
+  assert.equal(scripts['arasaac:licencia'], 'node scripts/arasaac-licencia.mjs --scrape');
+  assert.equal(scripts['arte:indice'], 'node scripts/arte-indice.mjs');
+  assert.equal(scripts['arte:auditoria'], 'node scripts/arte-auditoria.mjs');
+});
+
+test('ATTRIBUTION.md incluye el sol 7252 que sustituye a la chispa en cartas', () => {
+  assert.match(leer('ATTRIBUTION.md'), /\| sol \| 7252 \|/);
+  assert.match(pieza('sol').nota, /7252/);
 });
 
 test('los cuatro refuerzos resuelven a una pieza del catálogo y no a la reserva', () => {

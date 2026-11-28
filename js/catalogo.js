@@ -9,7 +9,7 @@
 // La página es solo para el adulto: no se enlaza desde el menú del niño y lleva
 // `noindex`. Los filtros viajan en la query string (`?tipo=propio&estado=boceto`)
 // para poder compartir una vista concreta.
-import { PIEZAS, cargarArte, imagen } from './arte.js';
+import { PIEZAS, cargarArte, imagen, dataUri } from './arte.js';
 import { MUNDOS } from './contenido.js';
 import { fondoCss } from './fondos.js';
 
@@ -41,6 +41,7 @@ const FONDOS_MUESTRA = [
 const fallos = new Map();
 let listaFallos = null;
 let sondasPendientes = 0;
+let avisoIndice = null;
 
 // --- utilidades de DOM -----------------------------------------------------
 
@@ -59,8 +60,6 @@ function el(etiqueta, props = {}, ...hijos) {
   }
   return nodo;
 }
-
-const dataUri = (cadena) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(cadena);
 
 // --- filtros ---------------------------------------------------------------
 
@@ -164,6 +163,86 @@ function pintarFallos() {
   }
 }
 
+// El navegador no puede listar una carpeta: `scripts/arte-indice.mjs` escribe
+// `assets/propios/indice.json` y aquí se compara con las fichas propias. Un SVG
+// huérfano o una ficha sin fichero se ven en la galería antes de publicar.
+async function comprobarIndice() {
+  const items = el('ul');
+  try {
+    const respuesta = await fetch('assets/propios/indice.json', { cache: 'no-store' });
+    if (!respuesta.ok) throw new Error(`responde ${respuesta.status}`);
+    const indice = await respuesta.json();
+    if (!Array.isArray(indice.ficheros)) throw new Error('no tiene una lista «ficheros»');
+    const ficheros = indice.ficheros.filter((f) => typeof f === 'string' && f.endsWith('.svg'));
+    const idsIndice = ficheros.map((f) => f.slice(0, -4));
+    const idsManifiesto = Object.values(PIEZAS)
+      .filter((p) => p.tipo === 'propio')
+      .map((p) => p.id);
+    const huerfanos = idsIndice.filter((id) => !idsManifiesto.includes(id)).sort();
+    const sinFichero = idsManifiesto.filter((id) => !idsIndice.includes(id)).sort();
+    const repetidos = idsIndice.filter((id, i) => idsIndice.indexOf(id) !== i);
+    if (repetidos.length > 0) {
+      items.append(
+        el('li', { clase: 'aviso--error', texto: `El índice repite: ${[...new Set(repetidos)].sort().join(', ')}.` }),
+      );
+    }
+    if (huerfanos.length === 0 && sinFichero.length === 0 && repetidos.length === 0) {
+      items.append(
+        el('li', {
+          texto: `El índice coincide con las ${idsManifiesto.length} piezas propias: ningún SVG huérfano ni ficha sin fichero.`,
+        }),
+      );
+    } else {
+      if (huerfanos.length > 0) {
+        items.append(
+          el(
+            'li',
+            { clase: 'aviso--error' },
+            'SVG sin ficha: ',
+            el('code', { texto: huerfanos.join(', ') }),
+            '. Añade su pieza a ',
+            el('code', { texto: 'js/arte.js' }),
+            '.',
+          ),
+        );
+      }
+      if (sinFichero.length > 0) {
+        items.append(
+          el(
+            'li',
+            { clase: 'aviso--error' },
+            'Ficha sin SVG: ',
+            el('code', { texto: sinFichero.join(', ') }),
+            '. Añade ',
+            el('code', { texto: 'assets/propios/<id>.svg' }),
+            ' o retira la ficha.',
+          ),
+        );
+      }
+    }
+  } catch (error) {
+    items.append(
+      el(
+        'li',
+        { clase: 'aviso--error' },
+        'No se pudo leer ',
+        el('code', { texto: 'assets/propios/indice.json' }),
+        `: ${error.message}. La galería no puede avisar de huérfanos ni de fichas sin fichero; regenera el índice con `,
+        el('code', { texto: 'npm run arte:indice' }),
+        '.',
+      ),
+    );
+  }
+  avisoIndice = el(
+    'li',
+    {},
+    'Índice de ',
+    el('code', { texto: 'assets/propios/' }),
+    ':',
+    items,
+  );
+}
+
 function avisosGlobales() {
   const lista = el('ul');
 
@@ -197,19 +276,8 @@ function avisosGlobales() {
     lista.append(el('li', { texto: 'Ninguna fuente está repetida entre fichas.' }));
   }
 
-  // El navegador no puede listar una carpeta: los huérfanos los bloquea el
-  // test del ticket 16. No se inventa aquí un índice paralelo al manifiesto.
-  lista.append(
-    el(
-      'li',
-      {},
-      'No se puede listar ',
-      el('code', { texto: 'assets/propios/' }),
-      ' desde el navegador, así que un fichero sin ficha no se detecta aquí: lo bloquea el test del ticket 16 (',
-      el('code', { texto: 'tests/catalogo.test.js' }),
-      ').',
-    ),
-  );
+  // El índice se genera con `npm run arte:indice`; aquí solo se compara.
+  lista.append(avisoIndice ?? el('li', { texto: 'Comprobando el índice de assets/propios…' }));
 
   const listaFallosImagenes = el('ul');
   listaFallos = listaFallosImagenes;
@@ -472,6 +540,7 @@ function mostrarError(titulo, error) {
 async function iniciar() {
   try {
     await cargarArte();
+    await comprobarIndice();
   } catch (error) {
     mostrarError('No se pudo cargar el arte del catálogo', error);
     return;

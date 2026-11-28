@@ -20,7 +20,7 @@ export const PEGATINAS = [
 
 // Los ids de pegatina son canónicos, pero una colección guardada puede traer
 // los antiguos. Se migran sumando las veces: renombrar nunca quita progreso.
-export const MIGRACIONES_PEGATINAS = {
+const MIGRACIONES_PEGATINAS = {
   bicho: 'pulpo',
 };
 
