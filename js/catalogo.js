@@ -398,9 +398,13 @@ function pintar() {
   );
   const cuenta = { propio: 0, arasaac: 0, fondo: 0 };
   for (const pieza of visibles) cuenta[pieza.tipo] += 1;
+  const pendientes = todas.filter((pieza) => pieza.estado === 'boceto').length;
+  const avisoPendientes =
+    pendientes === 0 ? 'No quedan piezas en boceto.' : `Quedan ${pendientes} piezas en boceto.`;
   resumen.textContent =
     `Mostrando ${visibles.length} de ${todas.length} piezas ` +
-    `(${cuenta.propio} propias, ${cuenta.arasaac} ARASAAC y ${cuenta.fondo} fondos).`;
+    `(${cuenta.propio} propias, ${cuenta.arasaac} ARASAAC y ${cuenta.fondo} fondos). ` +
+    avisoPendientes;
 
   const avisos = avisosGlobales();
   pintarFallos();

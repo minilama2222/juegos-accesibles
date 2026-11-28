@@ -26,6 +26,22 @@ const RESERVA = 'sin-dibujo';
 const piezas = () => Object.values(PIEZAS);
 const deTipo = (tipo) => piezas().filter((p) => p.tipo === tipo);
 
+// La auditoría es la fuente de verdad del estado de cada pieza propia. Se lee
+// del Markdown para que una decisión visual no viva solo en la cabeza de quien
+// la tomó: si el manifiesto y la tabla se separan, este test lo dice.
+const leerAuditoria = () => {
+  const filas = new Map();
+  for (const linea of leer('docs/arte/auditoria.md').split('\n')) {
+    const celdas = linea.split('|').map((c) => c.trim());
+    if (celdas.length < 7) continue;
+    const id = celdas[1].replace(/`/g, '');
+    const estado = celdas[2];
+    if (!/^[a-z][\w-]*$/.test(id) || !ESTADOS.includes(estado)) continue;
+    filas.set(id, estado);
+  }
+  return filas;
+};
+
 test('el manifiesto no repite ids y cada ficha se identifica con el suyo', () => {
   const ids = piezas().map((p) => p.id);
   assert.equal(new Set(ids).size, ids.length, 'hay ids repetidos en PIEZAS');
@@ -61,6 +77,32 @@ test('cada pieza propia tiene su SVG y cada SVG de assets/propios tiene su ficha
     assert.ok(pieza(id)?.tipo === 'propio', `assets/propios/${id}.svg no tiene ficha propia en js/arte.js`);
   }
   assert.deepEqual(fichas, ficheros, 'las fichas propias y los SVG de assets/propios no coinciden');
+});
+
+test('la auditoría cubre las 23 piezas propias y coincide con el manifiesto', () => {
+  assert.ok(existe('docs/arte/auditoria.md'), 'falta docs/arte/auditoria.md');
+  const auditoria = leerAuditoria();
+  const propias = deTipo('propio');
+  assert.equal(auditoria.size, propias.length, 'la auditoría no tiene una fila por pieza propia');
+  for (const p of propias) {
+    assert.ok(auditoria.has(p.id), `${p.id}: no aparece en docs/arte/auditoria.md`);
+    assert.equal(
+      p.estado,
+      auditoria.get(p.id),
+      `${p.id}: el manifiesto dice «${p.estado}» y la auditoría «${auditoria.get(p.id)}»`,
+    );
+  }
+  for (const id of auditoria.keys()) {
+    assert.equal(pieza(id)?.tipo, 'propio', `${id}: la auditoría incluye una pieza que no es propia`);
+  }
+});
+
+test('el proceso de rediseño está documentado con los tres tamaños y la publicación', () => {
+  assert.ok(existe('docs/arte/README.md'), 'falta docs/arte/README.md');
+  const proceso = leer('docs/arte/README.md');
+  for (const pieza of ['40', '100', '300', 'npm run check', 'npm test', 'Pages', 'boceto', 'aprobado']) {
+    assert.ok(proceso.includes(pieza), `el proceso no menciona «${pieza}»`);
+  }
 });
 
 test('todo SVG propio es de 120×120 y no lleva texto, scripts ni recursos', () => {
