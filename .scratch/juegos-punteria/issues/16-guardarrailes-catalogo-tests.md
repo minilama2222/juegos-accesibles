@@ -7,7 +7,7 @@ Los tests pasan a comprobar la coherencia entre manifiesto, ficheros y usos real
 
 **Status:** hecho
 
-**Hecho:** `tests/catalogo.test.js` bloquea ids duplicados, fichas incompletas, SVG/PNG que faltan o sobran, fuentes repetidas, variantes rotas, piezas sin uso, SVG inline y refuerzos que caen en la reserva; el test de navegador comprueba `catalogo.html` (58 piezas, filtros y cero fuentes rotas).
+**Hecho:** `tests/catalogo.test.js` bloquea ids duplicados, fichas incompletas, SVG/PNG que faltan o sobran, fuentes repetidas, variantes rotas, piezas sin uso, SVG inline y refuerzos que caen en la reserva. El test de mecánicas implementadas exige que cada icono de menú —incluidos `parejas4/6/8`— sea una pieza del catálogo y no `sin-dibujo`; para cerrarlo, click estático estrena la pieza propia `clickEstatico` (diana quieta con cursor). El test de navegador comprueba `catalogo.html` (59 piezas, filtros y cero fuentes rotas).
 
 - [x] Añadir `tests/catalogo.test.js` con estas comprobaciones:
   - [x] Todo id del manifiesto es único.
@@ -31,6 +31,8 @@ Los tests pasan a comprobar la coherencia entre manifiesto, ficheros y usos real
   `js/fondos.js` (la flecha de `main.js` ya no debe existir).
 - [x] Añadir un test de que los refuerzos de los cuatro mundos resuelven a una pieza del
   catálogo y no a la reserva.
+- [x] Añadir un test de que toda mecánica implementada tiene un icono de menú que es una pieza
+  del catálogo (los tres tableros de parejas incluidos), nunca `sin-dibujo`.
 - [x] Mantener los tests de navegador existentes; añadir uno que abra `catalogo.html` y
   compruebe que pinta al menos una pieza de cada tipo.
 - [x] `npm run check` y `npm test` en verde.

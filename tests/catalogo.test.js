@@ -164,6 +164,29 @@ test('ninguna pieza propia de contenido queda sin uso real', () => {
   }
 });
 
+test('toda mecánica implementada tiene un icono de menú que es una pieza, no la reserva', () => {
+  for (const [id, m] of Object.entries(MECANICAS)) {
+    if (!m.implementada) continue;
+    assert.ok(m.icono, `${id}: la mecánica implementada no declara icono de menú`);
+    // El menú de parejas pinta `${icono}${tablero}` (js/main.js); hay que
+    // validar los tres tableros, no solo el icono base.
+    const iconos = id === 'parejas' ? m.tableros.map((n) => `${m.icono}${n}`) : [m.icono];
+    for (const icono of iconos) {
+      const p = pieza(icono);
+      assert.ok(p, `${id}: el icono de menú «${icono}» no está en el catálogo`);
+      assert.notEqual(p.id, RESERVA, `${id}: el icono de menú «${icono}» cae en la reserva sin dibujo`);
+      assert.ok(
+        ['propio', 'arasaac'].includes(p.tipo),
+        `${id}: el icono de menú «${icono}» no se puede pintar (tipo ${p.tipo})`,
+      );
+    }
+  }
+  assert.deepEqual(MECANICAS.parejas.tableros, [4, 6, 8], 'parejas declara sus tres tableros');
+  for (const n of MECANICAS.parejas.tableros) {
+    assert.ok(pieza(`parejas${n}`), `parejas${n}: el tablero de ${n} no tiene icono de menú`);
+  }
+});
+
 test('no hay SVG inline en js/ fuera de arte.js, fondos.js y svg.js', () => {
   const permitidos = new Set(['arte.js', 'fondos.js', 'svg.js']);
   for (const fichero of readdirSync(ruta('js')).filter((f) => f.endsWith('.js'))) {

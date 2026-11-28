@@ -263,7 +263,6 @@ test('cada refuerzo es el dibujo que le toca', () => {
 test('lo que se transformó deja de usar el dibujo propio', () => {
   const propiosEnCartas = MUNDOS.flatMap((m) => [m.objetivo, ...m.parejas, ...m.sprites]).filter(esPropio);
   assert.deepEqual(propiosEnCartas, [], 'objetivos, cartas y sprites no se dibujan a mano');
-  assert.ok(!esPropio(MECANICAS.clickEstatico.icono), 'el icono de click estático no es el balón de ARASAAC');
   for (const p of PEGATINAS) {
     assert.equal(pieza(p.pictograma)?.tipo, 'arasaac', `pegatina ${p.id}: pictograma de ARASAAC`);
     assert.equal(p.icono, undefined, `pegatina ${p.id}: ya no lleva dibujo propio`);

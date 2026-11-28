@@ -1501,18 +1501,18 @@ test('parejas está disponible en los cuatro mundos desde el menú', async () =>
   }
 });
 
-test('la galería del catálogo pinta las 58 piezas, agrupadas y sin fuentes rotas', async () => {
+test('la galería del catálogo pinta las 59 piezas, agrupadas y sin fuentes rotas', async () => {
   const b = await chromium.launch();
   try {
     const p = await b.newPage({ viewport: { width: 1400, height: 1000 } });
     const errores = await abrirCatalogo(p);
 
     const resumen = await p.textContent('#resumen');
-    assert.match(resumen, /58 de 58 piezas/, `el resumen cuenta el catálogo entero: «${resumen}»`);
-    assert.match(resumen, /22 propias, 32 ARASAAC y 4 fondos/, 'el reparto por tipo es el del manifiesto');
-    assert.equal(await p.locator('.pieza').count(), 58, 'pinta una ficha por pieza');
+    assert.match(resumen, /59 de 59 piezas/, `el resumen cuenta el catálogo entero: «${resumen}»`);
+    assert.match(resumen, /23 propias, 32 ARASAAC y 4 fondos/, 'el reparto por tipo es el del manifiesto');
+    assert.equal(await p.locator('.pieza').count(), 59, 'pinta una ficha por pieza');
 
-    for (const [tipo, cuantas] of [['propio', 22], ['arasaac', 32], ['fondo', 4]]) {
+    for (const [tipo, cuantas] of [['propio', 23], ['arasaac', 32], ['fondo', 4]]) {
       assert.equal(await p.locator(`#grupo-${tipo}`).count(), 1, `hay un único grupo #grupo-${tipo}`);
       assert.equal(await p.locator(`#grupo-${tipo} .pieza`).count(), cuantas, `#grupo-${tipo} tiene sus piezas`);
     }
@@ -1536,8 +1536,8 @@ test('la galería del catálogo filtra por tipo y estado desde la URL', async ()
   try {
     const p = await b.newPage({ viewport: { width: 1400, height: 1000 } });
     const errores = await abrirCatalogo(p, '?tipo=propio&estado=boceto');
-    assert.match(await p.textContent('#resumen'), /22 de 58 piezas/, 'solo las propias en boceto');
-    assert.equal(await p.locator('.pieza').count(), 22);
+    assert.match(await p.textContent('#resumen'), /23 de 59 piezas/, 'solo las propias en boceto');
+    assert.equal(await p.locator('.pieza').count(), 23);
     assert.equal(await p.locator('#grupo-propio').count(), 1);
     assert.equal(await p.locator('#grupo-arasaac').count(), 0, 'el filtro no deja ARASAAC');
     assert.equal(await p.locator('#grupo-fondo').count(), 0, 'el filtro no deja fondos');
@@ -1545,7 +1545,7 @@ test('la galería del catálogo filtra por tipo y estado desde la URL', async ()
     await p.goto(`${URL_BASE()}catalogo.html?tipo=fondo`);
     await p.waitForFunction(() => !/Cargando/.test(document.querySelector('#resumen')?.textContent ?? ''));
     await p.waitForSelector('#grupo-fondo', { timeout: 20000 });
-    assert.match(await p.textContent('#resumen'), /4 de 58 piezas/, 'solo los cuatro fondos');
+    assert.match(await p.textContent('#resumen'), /4 de 59 piezas/, 'solo los cuatro fondos');
     assert.equal(await p.locator('.pieza').count(), 4);
     assert.equal(await p.locator('#grupo-fondo').count(), 1);
     assert.equal(await p.locator('#grupo-propio').count(), 0);
