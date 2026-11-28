@@ -65,15 +65,15 @@ function fondoDe(m) {
 }
 
 // Toda imagen sale del catálogo. Si un nombre no existe (o aún no se cargó),
-// la reserva es la estrella: nunca un `src` vacío.
+// la reserva es `sin-dibujo`: nunca un `src` vacío.
 function imagenDe(id) {
-  return imagen(id) ?? imagen('estrella');
+  return imagen(id) ?? imagen('sin-dibujo');
 }
 
-// La pegatina pinta su pictograma ARASAAC; si faltara, la estrella dibujada.
+// La pegatina pinta su pictograma; si faltara, la reserva.
 function dibujoPegatina(p) {
   const src = imagen(p.pictograma);
-  return src ? `<img alt="" src="${src}">` : `<img alt="" src="${imagenDe('estrella')}">`;
+  return src ? `<img alt="" src="${src}">` : `<img alt="" src="${imagenDe('sin-dibujo')}">`;
 }
 
 function publicar(extra = {}) {
@@ -537,7 +537,8 @@ function pintarEstallido(punto, ac) {
 }
 
 // El refuerzo del mundo: un sello corto (<0,5 s) en el punto del acierto.
-// Es DOM (capa de interfaz, ADR 0001) para que cada mundo tenga su dibujo.
+// Es DOM (capa de interfaz, ADR 0001). La pieza se resuelve por el catálogo,
+// así un refuerzo ARASAAC pinta su PNG y uno propio (chispa) su SVG.
 function mostrarSello(punto, mundo) {
   const capa = document.getElementById('sellos');
   if (!capa) return;
@@ -548,7 +549,7 @@ function mostrarSello(punto, mundo) {
   const img = document.createElement('img');
   img.alt = '';
   img.dataset.refuerzo = mundo.refuerzo;
-  img.src = imagenDe(mundo.refuerzo);
+  img.src = imagen(mundo.refuerzo) ?? imagen('sin-dibujo');
   caja.appendChild(img);
   capa.appendChild(caja);
 

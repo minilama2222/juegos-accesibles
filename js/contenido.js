@@ -15,10 +15,10 @@ export const MUNDOS = [
     fondoArte: 'navidad',
     objetivo: 'regalo',
     imagen: imagenArasaac('regalo'),
-    refuerzo: 'copoArasaac',
-    sprites: ['regalo', 'estrellaArasaac', 'canica', 'reno'],
+    refuerzo: 'copo',
+    sprites: ['regalo', 'estrella', 'canica', 'reno'],
     // Ocho pictogramas del mundo para el tablero de parejas.
-    parejas: ['regalo', 'estrellaArasaac', 'canica', 'reno', 'copoArasaac', 'campana', 'galleta', 'calcetin'],
+    parejas: ['regalo', 'estrella', 'canica', 'reno', 'copo', 'campana', 'galleta', 'calcetin'],
     sonidos: {
       acierto: 660,
       entrada: 880,
@@ -35,9 +35,9 @@ export const MUNDOS = [
     fondoArte: 'animalitos',
     objetivo: 'gato',
     imagen: imagenArasaac('gato'),
-    refuerzo: 'huellaArasaac',
+    refuerzo: 'huella',
     sprites: ['gato', 'perro', 'pato', 'vaca'],
-    parejas: ['gato', 'perro', 'pato', 'vaca', 'huevo', 'hueso', 'pez', 'huellaArasaac'],
+    parejas: ['gato', 'perro', 'pato', 'vaca', 'huevo', 'hueso', 'pez', 'huella'],
     sonidos: {
       acierto: 587,
       entrada: 784,
@@ -54,9 +54,9 @@ export const MUNDOS = [
     fondoArte: 'futbol',
     objetivo: 'balon',
     imagen: imagenArasaac('balon'),
-    refuerzo: 'silbatoArasaac',
+    refuerzo: 'silbato',
     sprites: ['balon', 'botas', 'trofeo', 'bandera'],
-    parejas: ['balon', 'botas', 'trofeo', 'bandera', 'silbatoArasaac', 'guante', 'camiseta', 'cono'],
+    parejas: ['balon', 'botas', 'trofeo', 'bandera', 'silbato', 'guante', 'camiseta', 'cono'],
     sonidos: {
       acierto: 523,
       entrada: 698,
@@ -73,9 +73,11 @@ export const MUNDOS = [
     fondoArte: 'amarillo',
     objetivo: 'carita',
     imagen: imagenArasaac('carita'),
-    refuerzo: 'chispaArasaac',
-    sprites: ['bichoArasaac', 'chispaArasaac', 'huevo'],
-    parejas: ['bichoArasaac', 'chispaArasaac', 'corazon', 'nube', 'rayo', 'estrellaArasaac', 'huellaArasaac', 'galleta'],
+    // Lo que se nombra sigue siendo ARASAAC (el sol sustituye a la chispa en
+    // cartas y sprites); el refuerzo es el gesto propio de la chispa.
+    refuerzo: 'chispa',
+    sprites: ['pulpo', 'sol', 'huevo'],
+    parejas: ['pulpo', 'sol', 'corazon', 'nube', 'rayo', 'estrella', 'huella', 'galleta'],
     sonidos: {
       acierto: 784,
       entrada: 1046.5,

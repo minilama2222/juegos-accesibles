@@ -1058,6 +1058,12 @@ test('cada mundo cambia fondo, refuerzo y sonido en la partida', async () => {
     const refuerzo = await p.evaluate(() => window.juego.ultimoRefuerzo);
     assert.equal(refuerzo.refuerzo, e.apariencia.refuerzo, `${id}: el refuerzo es el del mundo`);
 
+    // El sello pinta la pieza del catálogo: PNG para ARASAAC y SVG para chispa.
+    const sello = await p.$eval('.sello img', (n) => ({ src: n.getAttribute('src'), refuerzo: n.dataset.refuerzo }));
+    assert.equal(sello.refuerzo, e.apariencia.refuerzo, `${id}: el sello usa el refuerzo del mundo`);
+    if (id === 'amarillo') assert.match(sello.src, /^data:image\/svg\+xml/, `${id}: chispa es SVG propio`);
+    else assert.match(sello.src, /^assets\/arasaac\/\d+\.png$/, `${id}: el refuerzo es su PNG`);
+
     vistos.push(`${e.apariencia.fondoArte}|${e.apariencia.refuerzo}|${e.apariencia.puntero}|${e.apariencia.sonidos.acierto}`);
     await p.click('[data-accion="otro-juego"]');
     await p.waitForSelector('[data-mundo]');
@@ -1313,7 +1319,7 @@ test('parejas: elijo 6 parejas, giro dos iguales y se quedan visibles', async ()
   }
 });
 
-test('parejas: cada pareja pinta un dibujo distinto, no la estrella de reserva', async () => {
+test('parejas: cada pareja pinta un dibujo distinto, no la reserva sin-dibujo', async () => {
   const b = await chromium.launch();
   try {
     const p = await b.newPage({ viewport: { width: 1600, height: 900 } });

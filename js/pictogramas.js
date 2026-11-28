@@ -5,10 +5,10 @@
 import { dibujo, imagen } from './arte.js';
 
 export function pictograma(id) {
-  return dibujo(id) ?? dibujo('estrella');
+  return dibujo(id) ?? dibujo('sin-dibujo');
 }
 
 // Data-URI del dibujo propio, listo para un `src` de `<img>`.
 export function imagenPictograma(id) {
-  return dibujo(id) === null ? imagen('estrella') : imagen(id);
+  return dibujo(id) === null ? imagen('sin-dibujo') : imagen(id);
 }

@@ -16,7 +16,8 @@ const ruta = (relativa) => fileURLToPath(new URL(relativa, raiz));
 const existe = (relativa) => existsSync(ruta(relativa));
 const leer = (relativa) => readFileSync(ruta(relativa), 'utf8');
 
-// Las 24 piezas que hoy viven en js/pictogramas.js más `otro-juego`.
+// Las piezas propias del catálogo: iconos, controles y el gesto del refuerzo.
+// `sin-dibujo` es la reserva: existe para que un `src` nunca quede vacío.
 const PROPIOS = [
   // Iconos de mecánica.
   'destello',
@@ -39,15 +40,20 @@ const PROPIOS = [
   'coleccion',
   'tactil',
   'volver',
-  // Gestos y reservas.
+  // Gesto del refuerzo y reserva única.
   'chispa',
-  'huella',
-  'copo',
-  'estrella',
-  'bicho',
+  'sin-dibujo',
   // Navegación de partida.
   'otro-juego',
 ];
+
+const VARIANTES = {
+  silencio: 'sonido',
+  musicaApagada: 'musica',
+  pantallaSalir: 'pantalla',
+};
+
+const ESTADOS = ['boceto', 'aprobado'];
 
 const FONDOS = ['navidad', 'animalitos', 'futbol', 'amarillo'];
 const CAMPOS = ['id', 'nombre', 'tipo', 'fuente', 'licencia', 'usos', 'tamanos', 'estado', 'nota'];
@@ -58,7 +64,7 @@ const esPropio = (id) => pieza(id)?.tipo === 'propio';
 test('cada pieza propia tiene su ficha y su fichero SVG', () => {
   assert.ok(PIEZAS && typeof PIEZAS === 'object', 'js/arte.js exporta el manifiesto');
   const propios = Object.values(PIEZAS).filter((p) => p.tipo === 'propio').map((p) => p.id);
-  assert.deepEqual(propios.sort(), [...PROPIOS].sort(), 'las 25 piezas propias declaradas');
+  assert.deepEqual(propios.sort(), [...PROPIOS].sort(), 'las 22 piezas propias declaradas');
   for (const id of PROPIOS) {
     assert.ok(existe(`assets/propios/${id}.svg`), `${id}: falta assets/propios/${id}.svg`);
   }
@@ -95,13 +101,67 @@ test('la ficha de cada pieza está completa y con un tipo conocido', () => {
     assert.ok(p.tamanos.every((n) => Number.isFinite(n) && n > 0), `${id}: tamaños en píxeles`);
     assert.equal(typeof p.nota, 'string');
     assert.ok(p.nota.length > 0, `${id}: nota para el adulto`);
-    assert.ok(p.estado.length > 0, `${id}: estado`);
+    assert.ok(ESTADOS.includes(p.estado), `${id}: estado «${p.estado}» fuera de boceto/aprobado`);
+    assert.ok(p.usos.length > 0, `${id}: una pieza sin uso es una reserva muerta`);
   }
+});
+
+test('las piezas propias son boceto hasta la auditoría; ARASAAC y fondos, aprobados', () => {
+  for (const p of Object.values(PIEZAS)) {
+    if (p.tipo === 'propio') assert.equal(p.estado, 'boceto', `${p.id}: pieza propia sin auditar`);
+    else assert.equal(p.estado, 'aprobado', `${p.id}: arte ya elegido`);
+  }
+});
+
+test('las variantes se declaran sin duplicar el dibujo', () => {
+  for (const [id, base] of Object.entries(VARIANTES)) {
+    const variante = pieza(id);
+    const original = pieza(base);
+    assert.ok(variante, `${id}: la variante existe`);
+    assert.ok(original, `${id}: la pieza base ${base} existe`);
+    assert.equal(variante.varianteDe, base, `${id}: declara de quién es variante`);
+    assert.equal(variante.tipo, original.tipo, `${id}: misma fuente de arte que ${base}`);
+    assert.notEqual(variante.fuente, original.fuente, `${id}: conserva su propio fichero`);
+    assert.ok(existe(variante.fuente), `${id}: su SVG está en el repo`);
+  }
+  for (const p of Object.values(PIEZAS)) {
+    if (p.varianteDe === undefined) continue;
+    assert.equal(p.tipo, 'propio', `${p.id}: solo el arte propio declara variantes`);
+    assert.equal(p.varianteDe, VARIANTES[p.id], `${p.id}: variante declarada a mano`);
+  }
+});
+
+test('una pieza es un id, una fuente y un significado', () => {
+  const porFuente = new Map();
+  for (const p of Object.values(PIEZAS)) {
+    if (p.tipo === 'fondo') continue; // cuatro fondos comparten el generador
+    const previa = porFuente.get(p.fuente);
+    assert.equal(previa, undefined, `${p.id} y ${previa?.id} apuntan al mismo dibujo`);
+    porFuente.set(p.fuente, p);
+  }
+  const ids = Object.values(PICTOGRAMAS_ARASAAC);
+  assert.equal(new Set(ids).size, ids.length, 'ningún id de ARASAAC se declara dos veces');
+});
+
+test('cada dibujo tiene un nombre canónico, sin sufijo de fuente', () => {
+  for (const id of Object.keys(PIEZAS)) {
+    assert.doesNotMatch(id, /arasaac/i, `${id}: la fuente es un metadato, no parte del nombre`);
+  }
+  assert.equal(pieza('pulpo')?.fuente, 'assets/arasaac/3379.png', 'el pulpo es el PNG 3379');
+  assert.equal(pieza('estrella')?.fuente, 'assets/arasaac/3100.png', 'la estrella es el PNG 3100');
+  assert.equal(pieza('chispa')?.tipo, 'propio', 'la chispa es un gesto propio');
+  assert.equal(pieza('sin-dibujo')?.tipo, 'propio', 'la reserva no es una pieza de contenido');
 });
 
 test('los 32 conceptos de ARASAAC se registran desde js/arasaac.js sin duplicar ids', () => {
   const conceptos = Object.keys(PICTOGRAMAS_ARASAAC);
   assert.equal(conceptos.length, 32, '32 conceptos en el catálogo de ARASAAC');
+  for (const nombre of ['copo', 'huella', 'estrella', 'pulpo', 'silbato', 'sol']) {
+    assert.ok(conceptos.includes(nombre), `el concepto canónico «${nombre}» existe`);
+  }
+  for (const viejo of ['copoArasaac', 'huellaArasaac', 'estrellaArasaac', 'bichoArasaac', 'silbatoArasaac', 'chispaArasaac']) {
+    assert.ok(!conceptos.includes(viejo), `«${viejo}» ya no se declara`);
+  }
   let cuantos = 0;
   for (const concepto of conceptos) {
     const p = pieza(concepto);
@@ -193,20 +253,33 @@ test('los objetivos de los cuatro mundos son pictogramas ARASAAC', () => {
   }
 });
 
-test('cada carta de parejas, refuerzo y sprite es un pictograma ARASAAC', () => {
+test('cada carta y sprite es un pictograma ARASAAC; el refuerzo viene del catálogo', () => {
   for (const m of MUNDOS) {
     for (const campo of ['parejas', 'sprites']) {
       for (const concepto of m[campo]) {
         assert.equal(pieza(concepto)?.tipo, 'arasaac', `${m.id}.${campo}: «${concepto}» no es ARASAAC`);
       }
     }
-    assert.equal(pieza(m.refuerzo)?.tipo, 'arasaac', `${m.id}: el refuerzo es un pictograma`);
+    assert.ok(pieza(m.refuerzo), `${m.id}: el refuerzo está en el catálogo`);
+    assert.ok(['arasaac', 'propio'].includes(pieza(m.refuerzo).tipo), `${m.id}: tipo de refuerzo`);
+  }
+});
+
+test('cada refuerzo es el dibujo que le toca', () => {
+  const esperados = {
+    navidad: ['copo', 'arasaac'],
+    animalitos: ['huella', 'arasaac'],
+    futbol: ['silbato', 'arasaac'],
+    amarillo: ['chispa', 'propio'],
+  };
+  for (const m of MUNDOS) {
+    assert.deepEqual([m.refuerzo, pieza(m.refuerzo)?.tipo], esperados[m.id], `${m.id}: refuerzo correcto`);
   }
 });
 
 test('lo que se transformó deja de usar el dibujo propio', () => {
-  const propiosEnMundos = MUNDOS.flatMap((m) => [m.objetivo, ...m.parejas, m.refuerzo]).filter(esPropio);
-  assert.deepEqual(propiosEnMundos, [], 'objetivos, cartas y refuerzos ya no se dibujan a mano');
+  const propiosEnCartas = MUNDOS.flatMap((m) => [m.objetivo, ...m.parejas, ...m.sprites]).filter(esPropio);
+  assert.deepEqual(propiosEnCartas, [], 'objetivos, cartas y sprites no se dibujan a mano');
   assert.ok(!esPropio(MECANICAS.clickEstatico.icono), 'el icono de click estático no es el balón de ARASAAC');
   for (const p of PEGATINAS) {
     assert.equal(pieza(p.pictograma)?.tipo, 'arasaac', `pegatina ${p.id}: pictograma de ARASAAC`);

@@ -3,9 +3,10 @@
 // `assets/arasaac/`. Así un mundo, una carta o una pegatina solo necesitan el
 // concepto, y el pictograma elegido vive en un único sitio.
 //
-// Unos pocos conceptos llevan sufijo `Arasaac` porque el dibujo propio que hacía
-// lo mismo se sigue llamando igual en `pictogramas.js` (la estrella del menú no
-// es la estrella de la carta; la huella del puntero no es la de la carta).
+// Los conceptos se nombran en español, en singular y sin sufijo de fuente: la
+// fuente es un metadato del catálogo (`tipo`), no parte del nombre. Un dibujo
+// propio con otro significado (la chispa del refuerzo) tiene su propio id y no
+// ocupa el nombre de un pictograma.
 //
 // El fichero se comprueba contra ARASAAC y contra `assets/arasaac/` con
 // `npm run arasaac:licencia`.
@@ -17,10 +18,10 @@ export const PICTOGRAMAS_ARASAAC = {
   carita: 13354,
 
   // Navidad.
-  estrellaArasaac: 3100,
+  estrella: 3100,
   canica: 36507,
   reno: 9069,
-  copoArasaac: 38027,
+  copo: 38027,
   campana: 5938,
   galleta: 8312,
   calcetin: 8339,
@@ -32,22 +33,20 @@ export const PICTOGRAMAS_ARASAAC = {
   huevo: 2427,
   hueso: 6528,
   pez: 2520,
-  huellaArasaac: 9071,
+  huella: 9071,
 
   // Fútbol.
   botas: 2287,
   trofeo: 3162,
   bandera: 5918,
-  silbatoArasaac: 6182,
+  silbato: 6182,
   guante: 8595,
   camiseta: 2309,
   cono: 4928,
 
   // El monstruo amarillo.
-  bichoArasaac: 3379,
-  // La chispa del refuerzo es la estrella fugaz: el destello real de 2752 es un
-  // cuadrado negro lleno de halo y a 50 px no se lee.
-  chispaArasaac: 3100,
+  pulpo: 3379,
+  sol: 7252,
   corazon: 2715,
   nube: 2883,
   rayo: 34545,
