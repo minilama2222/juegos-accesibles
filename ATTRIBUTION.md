@@ -23,7 +23,7 @@ y Alternativa), elegidos uno a uno mirándolos al tamaño real del juego
 | gato | 7114 | gato | sí |
 | balon | 2269 | balón | no |
 | carita | 13354 | reír | sí |
-| estrella, destello | 3100 | Estrella de Navidad | no |
+| estrella | 3100 | Estrella de Navidad | no |
 | canica | 36507 | canica | no |
 | reno | 9069 | reno | no |
 | copo | 38027 | copo de nieve | no |
@@ -44,8 +44,8 @@ y Alternativa), elegidos uno a uno mirándolos al tamaño real del juego
 | guante | 8595 | guante de béisbol | no |
 | camiseta | 2309 | camiseta | no |
 | cono | 4928 | cono de señalización | no |
-| bicho | 3379 | pulpo | sí |
-| chispa | 2752 | estrella | no |
+| pulpo | 3379 | pulpo | sí |
+| sol | 7252 | Sol | sí |
 | corazon | 2715 | corazón | no |
 | nube | 2883 | nube | no |
 | rayo | 34545 | rayo | no |
@@ -54,8 +54,9 @@ y Alternativa), elegidos uno a uno mirándolos al tamaño real del juego
 <!-- arasaac:fin -->
 
 El resto del arte —iconos de mecánica, punteros, controles del menú, el icono
-«lugar», gestos (destello, chispa, copo) y fondos— es vectorial propio y vive en
-`js/pictogramas.js` y `js/fondos.js`.
+«lugar», gestos (destello, chispa) y fondos— es vectorial propio: cada pieza vive
+en `assets/propios/<id>.svg`, los fondos en `js/fondos.js`, y el manifiesto que lo
+declara todo es `js/arte.js`.
 
 ## Librerías vendoreadas
 

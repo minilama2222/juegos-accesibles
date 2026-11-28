@@ -8,15 +8,21 @@ export const CLAVE_PEGATINAS = 'juegos.pegatinas.v1';
 // concepto de `js/arasaac.js`). El regalo y el balón usan el mismo pictograma
 // que el objetivo de su mundo: lo que se gana es lo que se toca.
 export const PEGATINAS = [
-  { id: 'estrella', nombre: 'Estrella', pictograma: 'estrellaArasaac' },
+  { id: 'estrella', nombre: 'Estrella', pictograma: 'estrella' },
   { id: 'regalo', nombre: 'Regalo', pictograma: 'regalo' },
   { id: 'gato', nombre: 'Gato', pictograma: 'gato' },
   { id: 'balon', nombre: 'Balón', pictograma: 'balon' },
-  { id: 'bicho', nombre: 'Bicho', pictograma: 'bichoArasaac' },
+  { id: 'pulpo', nombre: 'Pulpo', pictograma: 'pulpo' },
   { id: 'trofeo', nombre: 'Trofeo', pictograma: 'trofeo' },
   { id: 'pato', nombre: 'Pato', pictograma: 'pato' },
   { id: 'huevo', nombre: 'Huevo', pictograma: 'huevo' },
 ];
+
+// Los ids de pegatina son canónicos, pero una colección guardada puede traer
+// los antiguos. Se migran sumando las veces: renombrar nunca quita progreso.
+export const MIGRACIONES_PEGATINAS = {
+  bicho: 'pulpo',
+};
 
 function almacenPorDefecto() {
   try {
@@ -26,12 +32,21 @@ function almacenPorDefecto() {
   }
 }
 
-// Deja solo pegatinas conocidas y con un contador entero positivo.
+// Deja solo pegatinas conocidas y con un contador entero positivo. Antes de
+// filtrar, migra los ids antiguos sumando sus veces al id canónico.
 export function normalizarColeccion(dato) {
   const salida = {};
   if (!dato || typeof dato !== 'object') return salida;
+  const bruto = { ...dato };
+  for (const [viejo, nuevo] of Object.entries(MIGRACIONES_PEGATINAS)) {
+    const veces = Number(bruto[viejo]);
+    if (Number.isFinite(veces) && veces > 0) {
+      bruto[nuevo] = (Number(bruto[nuevo]) || 0) + veces;
+    }
+    delete bruto[viejo];
+  }
   for (const p of PEGATINAS) {
-    const valor = Number(dato[p.id]);
+    const valor = Number(bruto[p.id]);
     if (Number.isFinite(valor) && valor > 0) salida[p.id] = Math.floor(valor);
   }
   return salida;

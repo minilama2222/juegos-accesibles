@@ -15,42 +15,43 @@ const LICENCIA_ARASAAC = 'CC BY-NC-SA 4.0';
 
 const dataUri = (cadena) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(cadena);
 
-// Piezas propias: id, nombre, estado, tamaños en px, usos y nota. El fichero
-// es siempre `assets/propios/<id>.svg` y su lienzo, de 120×120.
+// Piezas propias: id, nombre, estado, tamaños en px, usos, nota y —si la hay—
+// la pieza de la que es variante. El fichero es siempre
+// `assets/propios/<id>.svg` y su lienzo, de 120×120. Todas están en `boceto`
+// hasta la auditoría visual del ticket 17.
 const PROPIAS = [
   // Iconos de las mecánicas (≈150 px).
-  ['destello', 'Destello', 'activo', [150], ['menú: icono de causa-efecto'], 'Un golpe que revienta en chispas.'],
-  ['aguantar', 'Aguantar', 'activo', [150], ['menú: icono de hover'], 'La bola dentro de un aro que se llena.'],
-  ['aparicion', 'Aparición', 'activo', [150], ['menú: icono de aparición'], 'Un reloj que marca la espera.'],
-  ['movimiento', 'Movimiento lento', 'activo', [150], ['menú: icono de movimiento lento'], 'Un recorrido en bucle con la bola en marcha.'],
-  ['porteria', 'Portería', 'activo', [150], ['menú: icono de tiro a portería'], 'El marco con huecos y el balón dentro.'],
-  ['arrastre', 'Arrastre', 'activo', [150], ['menú: icono de arrastre'], 'Un dibujo que se lleva hasta su zona de guiones.'],
+  ['destello', 'Destello', 'boceto', [150], ['menú: icono de causa-efecto'], 'Un golpe que revienta en chispas.'],
+  ['aguantar', 'Aguantar', 'boceto', [150], ['menú: icono de hover'], 'La bola dentro de un aro que se llena.'],
+  ['aparicion', 'Aparición', 'boceto', [150], ['menú: icono de aparición'], 'Un reloj que marca la espera.'],
+  ['movimiento', 'Movimiento lento', 'boceto', [150], ['menú: icono de movimiento lento'], 'Un recorrido en bucle con la bola en marcha.'],
+  ['porteria', 'Portería', 'boceto', [150], ['menú: icono de tiro a portería'], 'El marco con huecos y el balón dentro.'],
+  ['arrastre', 'Arrastre', 'boceto', [150], ['menú: icono de arrastre'], 'Un dibujo que se lleva hasta su zona de guiones.'],
   // Iconos del tablero de parejas, con la rejilla ya dibujada.
-  ['parejas4', 'Parejas de 4', 'activo', [150], ['menú: tablero de 4 parejas'], 'Cuatro columnas y dos filas de cartas.'],
-  ['parejas6', 'Parejas de 6', 'activo', [150], ['menú: tablero de 6 parejas'], 'Cuatro columnas y tres filas de cartas.'],
-  ['parejas8', 'Parejas de 8', 'activo', [150], ['menú: tablero de 8 parejas'], 'Cuatro columnas y cuatro filas de cartas.'],
+  ['parejas4', 'Parejas de 4', 'boceto', [150], ['menú: tablero de 4 parejas'], 'Cuatro columnas y dos filas de cartas.'],
+  ['parejas6', 'Parejas de 6', 'boceto', [150], ['menú: tablero de 6 parejas'], 'Cuatro columnas y tres filas de cartas.'],
+  ['parejas8', 'Parejas de 8', 'boceto', [150], ['menú: tablero de 8 parejas'], 'Cuatro columnas y cuatro filas de cartas.'],
 
   // Controles del menú (40–50 px).
-  ['lugar', 'Lugar', 'activo', [48], ['menú: cambiar de mundo'], 'Una casa rellena con el color del mundo (currentColor).'],
-  ['sonido', 'Sonido', 'activo', [48], ['menú y partida: activar efectos'], 'Altavoz con ondas.'],
-  ['silencio', 'Silencio', 'activo', [48], ['menú y partida: silenciar efectos'], 'El mismo altavoz, tachado.'],
-  ['musica', 'Música', 'activo', [48], ['menú y partida: poner música'], 'Dos notas musicales.'],
-  ['musicaApagada', 'Música apagada', 'activo', [48], ['menú y partida: quitar música'], 'Las notas, tachadas.'],
-  ['pantalla', 'Pantalla completa', 'activo', [48], ['menú y partida: entrar en pantalla completa'], 'Esquinas hacia fuera.'],
-  ['pantallaSalir', 'Salir de pantalla completa', 'activo', [48], ['menú y partida: salir de pantalla completa'], 'Esquinas hacia dentro.'],
-  ['coleccion', 'Colección', 'activo', [48], ['menú: mis pegatinas'], 'Una caja abierta llena de pegatinas.'],
-  ['tactil', 'Táctil', 'activo', [48], ['menú: aviso de puntero táctil'], 'Una mano con el dedo índice.'],
-  ['volver', 'Volver', 'activo', [48], ['colección: volver al menú'], 'Flecha de trazo gordo hacia atrás.'],
+  ['lugar', 'Lugar', 'boceto', [48], ['menú: cambiar de mundo'], 'Una casa rellena con el color del mundo (currentColor).'],
+  ['sonido', 'Sonido', 'boceto', [48], ['menú y partida: activar efectos'], 'Altavoz con ondas.'],
+  ['silencio', 'Silencio', 'boceto', [48], ['menú y partida: silenciar efectos'], 'El mismo altavoz, tachado.', 'sonido'],
+  ['musica', 'Música', 'boceto', [48], ['menú y partida: poner música'], 'Dos notas musicales.'],
+  ['musicaApagada', 'Música apagada', 'boceto', [48], ['menú y partida: quitar música'], 'Las notas, tachadas.', 'musica'],
+  ['pantalla', 'Pantalla completa', 'boceto', [48], ['menú y partida: entrar en pantalla completa'], 'Esquinas hacia fuera.'],
+  ['pantallaSalir', 'Salir de pantalla completa', 'boceto', [48], ['menú y partida: salir de pantalla completa'], 'Esquinas hacia dentro.', 'pantalla'],
+  ['coleccion', 'Colección', 'boceto', [48], ['menú: mis pegatinas'], 'Una caja abierta llena de pegatinas.'],
+  ['tactil', 'Táctil', 'boceto', [48], ['menú: aviso de puntero táctil'], 'Una mano con el dedo índice.'],
+  ['volver', 'Volver', 'boceto', [48], ['colección: volver al menú'], 'Flecha de trazo gordo hacia atrás.'],
 
-  // Gestos y reservas (≈50 px).
-  ['chispa', 'Chispa', 'reserva', [50], ['reserva de refuerzo'], 'Estrella de cuatro puntas; el refuerzo real es de ARASAAC.'],
-  ['huella', 'Huella', 'reserva', [50], ['reserva de refuerzo'], 'Huella de cinco dedos; el refuerzo real es de ARASAAC.'],
-  ['copo', 'Copo', 'reserva', [50], ['reserva de refuerzo'], 'Copo de nieve de trazo blanco.'],
-  ['estrella', 'Estrella', 'reserva', [50], ['reserva de pictograma y refuerzo'], 'Sale cuando un nombre no tiene dibujo.'],
-  ['bicho', 'Bicho', 'sin-uso', [50], [], 'Se conserva como reserva histórica; ya no se pinta.'],
+  // El gesto del refuerzo del monstruo amarillo (≈50 px).
+  ['chispa', 'Chispa', 'boceto', [50], ['refuerzo del monstruo amarillo'], 'Estrella de cuatro puntas; es un gesto, no un objeto.'],
+
+  // Reserva única: no es contenido, solo evita un `src` vacío.
+  ['sin-dibujo', 'Sin dibujo', 'boceto', [50], ['reserva: sustituye a una pieza que falta'], 'Estrella de cuatro puntas cuando no hay dibujo que pintar.'],
 
   // Navegación de partida.
-  ['otro-juego', 'Otro juego', 'activo', [72], ['partida: volver al menú'], 'Flecha de salida, la única navegación de la partida.'],
+  ['otro-juego', 'Otro juego', 'boceto', [72], ['partida: volver al menú'], 'Flecha de salida, la única navegación de la partida.'],
 ];
 
 const NOMBRES_ARASAAC = {
@@ -58,10 +59,10 @@ const NOMBRES_ARASAAC = {
   gato: 'Gato',
   balon: 'Balón',
   carita: 'Carita',
-  estrellaArasaac: 'Estrella',
+  estrella: 'Estrella',
   canica: 'Canica',
   reno: 'Reno',
-  copoArasaac: 'Copo de nieve',
+  copo: 'Copo de nieve',
   campana: 'Campana',
   galleta: 'Galleta',
   calcetin: 'Calcetín',
@@ -71,16 +72,16 @@ const NOMBRES_ARASAAC = {
   huevo: 'Huevo',
   hueso: 'Hueso',
   pez: 'Pez',
-  huellaArasaac: 'Huella',
+  huella: 'Huella',
   botas: 'Botas',
   trofeo: 'Trofeo',
   bandera: 'Bandera',
-  silbatoArasaac: 'Silbato',
+  silbato: 'Silbato',
   guante: 'Guante',
   camiseta: 'Camiseta',
   cono: 'Cono',
-  bichoArasaac: 'Bicho',
-  chispaArasaac: 'Chispa',
+  pulpo: 'Pulpo',
+  sol: 'Sol',
   corazon: 'Corazón',
   nube: 'Nube',
   rayo: 'Rayo',
@@ -97,7 +98,7 @@ const FONDOS = [
 
 export const PIEZAS = {};
 
-for (const [id, nombre, estado, tamanos, usos, nota] of PROPIAS) {
+for (const [id, nombre, estado, tamanos, usos, nota, varianteDe] of PROPIAS) {
   PIEZAS[id] = {
     id,
     nombre,
@@ -109,6 +110,7 @@ for (const [id, nombre, estado, tamanos, usos, nota] of PROPIAS) {
     estado,
     nota,
   };
+  if (varianteDe) PIEZAS[id].varianteDe = varianteDe;
 }
 
 // ARASAAC: la lista de ids es la de `js/arasaac.js`; aquí solo se envuelve con
@@ -122,7 +124,7 @@ for (const [concepto, idArasaac] of Object.entries(PICTOGRAMAS_ARASAAC)) {
     licencia: LICENCIA_ARASAAC,
     usos: [],
     tamanos: [48, 150, 500],
-    estado: 'activo',
+    estado: 'aprobado',
     nota: `Pictograma de ARASAAC ${idArasaac}, de Sergio Palao (Gobierno de Aragón).`,
   };
 }
@@ -136,7 +138,7 @@ for (const [id, nombre, usos] of FONDOS) {
     licencia: LICENCIA_PROPIA,
     usos,
     tamanos: [1600],
-    estado: 'activo',
+    estado: 'aprobado',
     nota: 'Generador paramétrico a partir de la paleta del mundo; no es un fichero.',
     generar: fondoSvg,
   };
@@ -148,10 +150,10 @@ const USOS_ARASAAC = {
   gato: 'objetivo, carta y pegatina de Animalitos',
   balon: 'objetivo, carta y pegatina de Fútbol',
   carita: 'objetivo de El monstruo amarillo',
-  estrellaArasaac: 'carta y pegatina',
+  estrella: 'carta de Navidad y del monstruo amarillo',
   canica: 'carta de Navidad',
   reno: 'carta de Navidad',
-  copoArasaac: 'refuerzo y carta de Navidad',
+  copo: 'refuerzo y carta de Navidad',
   campana: 'carta de Navidad',
   galleta: 'carta de Navidad y del monstruo amarillo',
   calcetin: 'carta de Navidad',
@@ -161,16 +163,16 @@ const USOS_ARASAAC = {
   huevo: 'carta de Animalitos y del monstruo amarillo',
   hueso: 'carta de Animalitos',
   pez: 'carta de Animalitos',
-  huellaArasaac: 'refuerzo y carta de Animalitos',
+  huella: 'refuerzo y carta de Animalitos',
   botas: 'carta de Fútbol',
   trofeo: 'carta y pegatina de Fútbol',
   bandera: 'carta de Fútbol',
-  silbatoArasaac: 'refuerzo y carta de Fútbol',
+  silbato: 'refuerzo y carta de Fútbol',
   guante: 'carta de Fútbol',
   camiseta: 'carta de Fútbol',
   cono: 'carta de Fútbol',
-  bichoArasaac: 'carta y pegatina del monstruo amarillo',
-  chispaArasaac: 'refuerzo del monstruo amarillo',
+  pulpo: 'carta y pegatina del monstruo amarillo',
+  sol: 'carta y sprite del monstruo amarillo',
   corazon: 'carta del monstruo amarillo',
   nube: 'carta del monstruo amarillo',
   rayo: 'carta del monstruo amarillo',

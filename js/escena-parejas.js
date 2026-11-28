@@ -25,7 +25,7 @@ const LADO_SPRITE = 256;
 // refuerzo). Toda imagen sale del catálogo: una carta nunca cae en un `src`
 // vacío.
 function fuentePictograma(nombre) {
-  return imagen(nombre) ?? imagen('estrella');
+  return imagen(nombre) ?? imagen('sin-dibujo');
 }
 
 // Kaplay carga bien los PNG pero no dibuja los SVG como sprite. Se rasteriza
@@ -66,7 +66,7 @@ export async function arrancarParejas({
   const simbolos = [...new Set(partida.leer().cartas.map((c) => c.simbolo))];
   const [arte, arteDorso] = await Promise.all([
     Promise.all(simbolos.map(async (s) => [s, await rasterizar(s)])).then((pares) => new Map(pares)),
-    rasterizar(mundo.refuerzo ?? 'estrella'),
+    rasterizar(mundo.refuerzo ?? 'sin-dibujo'),
   ]);
 
   const ancho = () => window.innerWidth;
