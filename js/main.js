@@ -1,8 +1,6 @@
 import { arrancarEscena } from './escena.js';
 import { MUNDOS, MECANICAS, ORDEN, mundoPorId } from './contenido.js';
-import { pictograma } from './pictogramas.js';
-import { imagenArasaac } from './arasaac.js';
-import { fondoSvg } from './fondos.js';
+import { imagen, fondo, cargarArte } from './arte.js';
 import { accionDeDestino, guardarMundo, leerMundo, leerAvatar, guardarAvatar, siguienteAvatar } from './menu.js';
 import { crearEstela } from './estela.js';
 import { crearConfeti, avanzarConfeti, quedanVisibles } from './confeti.js';
@@ -63,17 +61,19 @@ function aparienciaMundo(m) {
 }
 
 function fondoDe(m) {
-  return `<div class="fondo${estado.vista === 'menu' ? ' fondo--menu' : ''}" aria-hidden="true">${fondoSvg(m)}</div>`;
+  return `<div class="fondo${estado.vista === 'menu' ? ' fondo--menu' : ''}" aria-hidden="true">${fondo(m).generar(m)}</div>`;
 }
 
-function svg(nombre) {
-  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(pictograma(nombre));
+// Toda imagen sale del catálogo. Si un nombre no existe (o aún no se cargó),
+// la reserva es la estrella: nunca un `src` vacío.
+function imagenDe(id) {
+  return imagen(id) ?? imagen('estrella');
 }
 
 // La pegatina pinta su pictograma ARASAAC; si faltara, la estrella dibujada.
 function dibujoPegatina(p) {
-  const imagen = imagenArasaac(p.pictograma);
-  return imagen ? `<img alt="" src="${imagen}">` : svg('estrella');
+  const src = imagen(p.pictograma);
+  return src ? `<img alt="" src="${src}">` : `<img alt="" src="${imagenDe('estrella')}">`;
 }
 
 function publicar(extra = {}) {
@@ -170,7 +170,7 @@ function botonEfectos() {
   const { efectos } = estadoSonido();
   return `<button class="herramienta" data-accion="efectos" data-estado="${efectos ? 'apagado' : 'encendido'}"
             aria-pressed="${efectos}" aria-label="${efectos ? 'Activar los efectos de sonido' : 'Silenciar los efectos de sonido'}">
-            <img alt="" src="${svg(efectos ? 'silencio' : 'sonido')}">
+            <img alt="" src="${imagenDe(efectos ? 'silencio' : 'sonido')}">
           </button>`;
 }
 
@@ -178,7 +178,7 @@ function botonMusica() {
   const { musica } = estadoSonido();
   return `<button class="herramienta" data-accion="musica" data-estado="${musica ? 'encendida' : 'apagada'}"
             aria-pressed="${musica}" aria-label="${musica ? 'Quitar la música' : 'Poner música'}">
-            <img alt="" src="${svg(musica ? 'musica' : 'musicaApagada')}">
+            <img alt="" src="${imagenDe(musica ? 'musica' : 'musicaApagada')}">
           </button>`;
 }
 
@@ -187,7 +187,7 @@ function botonPantalla() {
   return `<button class="herramienta" data-accion="pantalla-completa"
             data-estado="${activa ? 'activa' : 'inactiva'}" aria-pressed="${activa}"
             aria-label="${activa ? 'Salir de pantalla completa' : 'Pantalla completa'}">
-            <img alt="" src="${svg(activa ? 'pantallaSalir' : 'pantalla')}">
+            <img alt="" src="${imagenDe(activa ? 'pantallaSalir' : 'pantalla')}">
           </button>`;
 }
 
@@ -196,7 +196,7 @@ function botonPantalla() {
 function avisoTactil() {
   if (!hayPunteroGrueso()) return '';
   return `<span class="aviso aviso--tactil" role="status" aria-label="${AVISO_TACTIL}">
-            <img alt="" src="${svg('tactil')}">
+            <img alt="" src="${imagenDe('tactil')}">
           </span>`;
 }
 
@@ -207,7 +207,7 @@ function actualizarControlesPantalla() {
     b.setAttribute('aria-pressed', String(activa));
     b.setAttribute('aria-label', activa ? 'Salir de pantalla completa' : 'Pantalla completa');
     const img = b.querySelector('img');
-    if (img) img.src = svg(activa ? 'pantallaSalir' : 'pantalla');
+    if (img) img.src = imagenDe(activa ? 'pantallaSalir' : 'pantalla');
   });
 }
 
@@ -224,11 +224,11 @@ function render() {
         <div class="herramientas herramientas--izquierda">
           <button class="herramienta herramienta--lugar" data-accion="lugar"
                   aria-label="Cambiar de mundo" style="--tinta:${mundoMenu.paleta[2]}">
-            <img alt="" src="${svg('lugar')}">
+            <img alt="" src="${imagenDe('lugar')}">
           </button>
           <button class="herramienta herramienta--premio" data-accion="coleccion"
                   data-ganadas="${ganadas}" aria-label="Mis pegatinas">
-            <img alt="" src="${svg('coleccion')}">
+            <img alt="" src="${imagenDe('coleccion')}">
           </button>
         </div>
         <nav class="mundos" aria-label="Elige un mundo">
@@ -269,7 +269,7 @@ function botonAvatar() {
   return `
     <button class="herramienta herramienta--avatar" data-accion="avatar"
             data-avatar="${estado.avatarId}" aria-label="Cambiar mi avatar">
-      <img alt="" src="${imagenArasaac(estado.avatarId)}">
+      <img alt="" src="${imagenDe(estado.avatarId)}">
     </button>`;
 }
 
@@ -286,7 +286,7 @@ function botonJuego(id, parejas) {
 // de color (p. ej. `destello`) o un SVG propio del menú (p. ej. `porteria`).
 function dibujoMecanica(id, parejas) {
   const nombre = iconoMecanica(id, parejas);
-  return imagenArasaac(nombre) ?? svg(nombre);
+  return imagenDe(nombre);
 }
 
 function iconoMecanica(id, parejas) {
@@ -324,7 +324,7 @@ function renderColeccion() {
     <section class="coleccion" style="--fondo:${mundoMenu.fondo};--acento:${mundoMenu.acento}">
       ${fondoDe(mundoMenu)}
       <button class="volver" data-accion="volver" aria-label="Volver al menú">
-        <img alt="" src="${svg('volver')}">
+        <img alt="" src="${imagenDe('volver')}">
       </button>
       <div class="herramientas herramientas--coleccion">${botonEfectos()}${botonMusica()}${botonPantalla()}</div>
       <div class="pegatinas" role="list" aria-label="Mis pegatinas">
@@ -351,14 +351,14 @@ function actualizarControlesSonido() {
     b.setAttribute('aria-pressed', String(efectos));
     b.setAttribute('aria-label', efectos ? 'Activar los efectos de sonido' : 'Silenciar los efectos de sonido');
     const img = b.querySelector('img');
-    if (img) img.src = svg(efectos ? 'silencio' : 'sonido');
+    if (img) img.src = imagenDe(efectos ? 'silencio' : 'sonido');
   });
   document.querySelectorAll('[data-accion="musica"]').forEach((b) => {
     b.dataset.estado = musica ? 'encendida' : 'apagada';
     b.setAttribute('aria-pressed', String(musica));
     b.setAttribute('aria-label', musica ? 'Quitar la música' : 'Poner música');
     const img = b.querySelector('img');
-    if (img) img.src = svg(musica ? 'musica' : 'musicaApagada');
+    if (img) img.src = imagenDe(musica ? 'musica' : 'musicaApagada');
   });
 }
 
@@ -406,7 +406,7 @@ function cambiarAvatar() {
     boton.dataset.avatar = estado.avatarId;
     const img = boton.querySelector('img');
     if (!img) continue;
-    img.src = imagenArasaac(estado.avatarId);
+    img.src = imagenDe(estado.avatarId);
     const gsap = window.gsap;
     if (gsap && !prefiereMenosMovimiento()) {
       gsap.fromTo(
@@ -420,7 +420,7 @@ function cambiarAvatar() {
   const puntero = document.querySelector('#puntero img');
   if (puntero) {
     puntero.dataset.puntero = estado.avatarId;
-    puntero.src = imagenArasaac(estado.avatarId);
+    puntero.src = imagenDe(estado.avatarId);
   }
   publicar();
 }
@@ -433,8 +433,8 @@ function elegirMundo(id) {
   if (menu) {
     menu.style.setProperty('--fondo', mundo.fondo);
     menu.style.setProperty('--acento', mundo.acento);
-    const fondo = menu.querySelector('.fondo--menu');
-    if (fondo) fondo.innerHTML = fondoSvg(mundo);
+    const capaFondo = menu.querySelector('.fondo--menu');
+    if (capaFondo) capaFondo.innerHTML = fondo(mundo).generar(mundo);
   }
   document.querySelectorAll('[data-mundo]').forEach((b) => {
     const activo = b.dataset.mundo === id;
@@ -472,14 +472,10 @@ async function jugar(mecanicaId, opciones = {}) {
       <canvas class="estallidos" id="estallidos" aria-hidden="true"></canvas>
       <div class="sellos" id="sellos" aria-hidden="true"></div>
       <div class="puntero" id="puntero" aria-hidden="true">
-        <img alt="" data-puntero="${estado.avatarId}" src="${imagenArasaac(estado.avatarId)}">
+        <img alt="" data-puntero="${estado.avatarId}" src="${imagenDe(estado.avatarId)}">
       </div>
       <button class="salir" id="otro-juego" data-accion="otro-juego" aria-label="Otro juego">
-        <svg viewBox="0 0 100 100" aria-hidden="true">
-          <path d="M22 50h44M52 36l14 14-14 14" fill="none" stroke="currentColor" stroke-width="9"
-                stroke-linecap="round" stroke-linejoin="round"/>
-          <circle cx="80" cy="50" r="9" fill="currentColor"/>
-        </svg>
+        <img alt="" src="${imagenDe('otro-juego')}">
       </button>
       <div class="herramientas herramientas--juego">${botonEfectos()}${botonMusica()}${botonPantalla()}</div>
     </section>`;
@@ -552,7 +548,7 @@ function mostrarSello(punto, mundo) {
   const img = document.createElement('img');
   img.alt = '';
   img.dataset.refuerzo = mundo.refuerzo;
-  img.src = svg(mundo.refuerzo);
+  img.src = imagenDe(mundo.refuerzo);
   caja.appendChild(img);
   capa.appendChild(caja);
 
@@ -861,4 +857,34 @@ document.addEventListener('keydown', (ev) => {
 window.addEventListener('pagehide', () => terminarPartidaActual());
 document.addEventListener('fullscreenchange', actualizarControlesPantalla);
 
-render();
+// El arte se precarga antes del primer render: sin piezas no hay menú. Si un
+// SVG falta, se enseña el error al adulto y no se arranca una app a medias.
+function mostrarErrorArte(error) {
+  const app = document.getElementById('app');
+  if (!app) return;
+  const caja = document.createElement('div');
+  caja.className = 'error-arte';
+  caja.setAttribute('role', 'alert');
+  const titulo = document.createElement('strong');
+  titulo.textContent = 'No se pudo cargar el arte del juego';
+  const detalle = document.createElement('p');
+  detalle.textContent = 'Comprueba la conexión y recarga la página.';
+  const motivo = document.createElement('code');
+  motivo.textContent = String(error?.message ?? error);
+  caja.append(titulo, detalle, motivo);
+  app.replaceChildren(caja);
+}
+
+async function arrancar() {
+  try {
+    await cargarArte();
+  } catch (error) {
+    mostrarErrorArte(error);
+    return;
+  }
+  render();
+}
+
+// Top-level await: el evento `load` no llega hasta que el arte está cargado.
+// Así nadie (ni los tests de navegador) ve un menú a medias.
+await arrancar();

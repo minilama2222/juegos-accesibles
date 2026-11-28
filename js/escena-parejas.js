@@ -3,8 +3,7 @@ import { animarAcierto, animarVolteo, progreso } from './animaciones.js';
 import { prefiereMenosMovimiento } from './movimiento-reducido.js';
 import { acierto, entrada, error } from './audio.js';
 import { crearAyuda } from './ayuda.js';
-import { imagenPictograma } from './pictogramas.js';
-import { imagenArasaac } from './arasaac.js';
+import { imagen } from './arte.js';
 import {
   disposicionTablero,
   indiceCartaEn,
@@ -23,10 +22,10 @@ const LADO_SPRITE = 256;
 
 // Lo que se nombra en una carta es un pictograma de ARASAAC (PNG), igual que en
 // el resto del juego; el SVG propio solo es reserva para los gestos (dorso,
-// refuerzo). Con `imagenPictograma` todas las cartas caían en la estrella de
-// reserva y el tablero era ocho copias del mismo dibujo.
+// refuerzo). Toda imagen sale del catálogo: una carta nunca cae en un `src`
+// vacío.
 function fuentePictograma(nombre) {
-  return imagenArasaac(nombre) ?? imagenPictograma(nombre);
+  return imagen(nombre) ?? imagen('estrella');
 }
 
 // Kaplay carga bien los PNG pero no dibuja los SVG como sprite. Se rasteriza
