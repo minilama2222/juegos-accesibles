@@ -16,36 +16,13 @@ const ruta = (relativa) => fileURLToPath(new URL(relativa, raiz));
 const existe = (relativa) => existsSync(ruta(relativa));
 const leer = (relativa) => readFileSync(ruta(relativa), 'utf8');
 
-// Las piezas propias del catálogo: iconos, controles y el gesto del refuerzo.
-// `sin-dibujo` es la reserva: existe para que un `src` nunca quede vacío.
-const PROPIOS = [
-  // Iconos de mecánica.
-  'destello',
-  'aguantar',
-  'aparicion',
-  'movimiento',
-  'porteria',
-  'arrastre',
-  'parejas4',
-  'parejas6',
-  'parejas8',
-  // Controles del menú.
-  'lugar',
-  'sonido',
-  'silencio',
-  'musica',
-  'musicaApagada',
-  'pantalla',
-  'pantallaSalir',
-  'coleccion',
-  'tactil',
-  'volver',
-  // Gesto del refuerzo y reserva única.
-  'chispa',
-  'sin-dibujo',
-  // Navegación de partida.
-  'otro-juego',
-];
+// Las piezas propias no se enumeran a mano: salen de la carpeta, que es lo que
+// se compara contra el manifiesto. Así un SVG nuevo sin ficha (o una ficha sin
+// fichero) hace fallar los tests en vez de quedarse fuera de la lista.
+const PROPIOS = readdirSync(ruta('assets/propios'))
+  .filter((f) => f.endsWith('.svg'))
+  .map((f) => f.slice(0, -4))
+  .sort();
 
 const VARIANTES = {
   silencio: 'sonido',
@@ -64,18 +41,24 @@ const esPropio = (id) => pieza(id)?.tipo === 'propio';
 test('cada pieza propia tiene su ficha y su fichero SVG', () => {
   assert.ok(PIEZAS && typeof PIEZAS === 'object', 'js/arte.js exporta el manifiesto');
   const propios = Object.values(PIEZAS).filter((p) => p.tipo === 'propio').map((p) => p.id);
-  assert.deepEqual(propios.sort(), [...PROPIOS].sort(), 'las 22 piezas propias declaradas');
+  assert.deepEqual(
+    propios.sort(),
+    [...PROPIOS].sort(),
+    'las fichas propias no coinciden con los SVG de assets/propios',
+  );
   for (const id of PROPIOS) {
     assert.ok(existe(`assets/propios/${id}.svg`), `${id}: falta assets/propios/${id}.svg`);
   }
 });
 
 test('no quedan SVG propios sin ficha ni fichas sin fichero', () => {
-  const ficheros = readdirSync(ruta('assets/propios'))
-    .filter((f) => f.endsWith('.svg'))
-    .map((f) => f.slice(0, -4))
-    .sort();
-  assert.deepEqual(ficheros, [...PROPIOS].sort());
+  for (const id of PROPIOS) {
+    assert.equal(pieza(id)?.tipo, 'propio', `assets/propios/${id}.svg: le falta su ficha en js/arte.js`);
+  }
+  for (const p of Object.values(PIEZAS)) {
+    if (p.tipo !== 'propio') continue;
+    assert.ok(existe(`assets/propios/${p.id}.svg`), `${p.id}: falta assets/propios/${p.id}.svg`);
+  }
 });
 
 test('cada SVG propio es editable por separado y sin contenido prohibido', () => {

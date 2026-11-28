@@ -414,11 +414,11 @@ function pintar() {
     contenido.push(
       el(
         'section',
-        { id: `grupo-${tipo}`, clase: 'grupo', 'aria-labelledby': `grupo-${tipo}` },
+        { id: `grupo-${tipo}`, clase: 'grupo', 'aria-labelledby': `titulo-grupo-${tipo}` },
         el(
           'header',
           { clase: 'grupo__cabecera' },
-          el('h2', { id: `grupo-${tipo}`, texto: nombre }),
+          el('h2', { id: `titulo-grupo-${tipo}`, texto: nombre }),
           el('span', {
             clase: 'grupo__cuenta',
             texto: `${delTipo.length} piezas`,

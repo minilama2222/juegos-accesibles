@@ -52,6 +52,28 @@ async function abrir(p) {
   await p.waitForFunction(() => window.juego !== undefined, null, { timeout: 15000 });
 }
 
+// La galería de desarrollo termina de pintar cuando `#resumen` deja de decir
+// «Cargando». No se esperan las ~1000 imágenes: los conteos se leen del DOM y
+// las fuentes rotas se delatan solas en `.avisos` o con `.muestra--falla`.
+async function abrirCatalogo(p, consulta = '') {
+  const errores = [];
+  p.on('console', (m) => {
+    if (m.type() === 'error') errores.push(m.text());
+  });
+  p.on('pageerror', (e) => errores.push(e.message));
+  await p.goto(`${URL_BASE()}catalogo.html${consulta}`);
+  await p.waitForFunction(
+    () => {
+      const resumen = document.querySelector('#resumen');
+      return resumen && !/Cargando/.test(resumen.textContent);
+    },
+    null,
+    { timeout: 20000 },
+  );
+  await p.waitForSelector('.pieza', { timeout: 20000 });
+  return errores;
+}
+
 test('el menú muestra los cuatro mundos y los juegos sin texto visible', async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
@@ -1474,6 +1496,61 @@ test('parejas está disponible en los cuatro mundos desde el menú', async () =>
       await p.click('[data-accion="otro-juego"]');
       await p.waitForSelector('[data-mundo]');
     }
+  } finally {
+    await b.close();
+  }
+});
+
+test('la galería del catálogo pinta las 58 piezas, agrupadas y sin fuentes rotas', async () => {
+  const b = await chromium.launch();
+  try {
+    const p = await b.newPage({ viewport: { width: 1400, height: 1000 } });
+    const errores = await abrirCatalogo(p);
+
+    const resumen = await p.textContent('#resumen');
+    assert.match(resumen, /58 de 58 piezas/, `el resumen cuenta el catálogo entero: «${resumen}»`);
+    assert.match(resumen, /22 propias, 32 ARASAAC y 4 fondos/, 'el reparto por tipo es el del manifiesto');
+    assert.equal(await p.locator('.pieza').count(), 58, 'pinta una ficha por pieza');
+
+    for (const [tipo, cuantas] of [['propio', 22], ['arasaac', 32], ['fondo', 4]]) {
+      assert.equal(await p.locator(`#grupo-${tipo}`).count(), 1, `hay un único grupo #grupo-${tipo}`);
+      assert.equal(await p.locator(`#grupo-${tipo} .pieza`).count(), cuantas, `#grupo-${tipo} tiene sus piezas`);
+    }
+
+    // Las sondas de imagen comprueban todas las fuentes, también las de fuera
+    // de la ventana. Cuando terminan, los avisos lo dicen.
+    await p.waitForFunction(
+      () => /Todas las fuentes de imagen cargan/.test(document.querySelector('.avisos')?.textContent ?? ''),
+      null,
+      { timeout: 20000 },
+    );
+    assert.equal(await p.locator('.muestra--falla').count(), 0, 'ninguna muestra sale rota');
+    assert.deepEqual(errores, [], 'la galería no deja errores en consola');
+  } finally {
+    await b.close();
+  }
+});
+
+test('la galería del catálogo filtra por tipo y estado desde la URL', async () => {
+  const b = await chromium.launch();
+  try {
+    const p = await b.newPage({ viewport: { width: 1400, height: 1000 } });
+    const errores = await abrirCatalogo(p, '?tipo=propio&estado=boceto');
+    assert.match(await p.textContent('#resumen'), /22 de 58 piezas/, 'solo las propias en boceto');
+    assert.equal(await p.locator('.pieza').count(), 22);
+    assert.equal(await p.locator('#grupo-propio').count(), 1);
+    assert.equal(await p.locator('#grupo-arasaac').count(), 0, 'el filtro no deja ARASAAC');
+    assert.equal(await p.locator('#grupo-fondo').count(), 0, 'el filtro no deja fondos');
+
+    await p.goto(`${URL_BASE()}catalogo.html?tipo=fondo`);
+    await p.waitForFunction(() => !/Cargando/.test(document.querySelector('#resumen')?.textContent ?? ''));
+    await p.waitForSelector('#grupo-fondo', { timeout: 20000 });
+    assert.match(await p.textContent('#resumen'), /4 de 58 piezas/, 'solo los cuatro fondos');
+    assert.equal(await p.locator('.pieza').count(), 4);
+    assert.equal(await p.locator('#grupo-fondo').count(), 1);
+    assert.equal(await p.locator('#grupo-propio').count(), 0);
+    assert.equal(await p.locator('#grupo-arasaac').count(), 0);
+    assert.deepEqual(errores, [], 'los filtros no rompen la galería');
   } finally {
     await b.close();
   }
