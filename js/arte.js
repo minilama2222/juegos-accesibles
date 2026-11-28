@@ -23,6 +23,7 @@ const PROPIAS = [
   // Iconos de las mecánicas (≈150 px).
   ['destello', 'Destello', 'boceto', [150], ['menú: icono de causa-efecto'], 'Un golpe que revienta en chispas.'],
   ['aguantar', 'Aguantar', 'boceto', [150], ['menú: icono de hover'], 'La bola dentro de un aro que se llena.'],
+  ['clickEstatico', 'Click estático', 'boceto', [150], ['menú: icono de click estático'], 'Una diana quieta con el cursor de clic encima.'],
   ['aparicion', 'Aparición', 'boceto', [150], ['menú: icono de aparición'], 'Un reloj que marca la espera.'],
   ['movimiento', 'Movimiento lento', 'boceto', [150], ['menú: icono de movimiento lento'], 'Un recorrido en bucle con la bola en marcha.'],
   ['porteria', 'Portería', 'boceto', [150], ['menú: icono de tiro a portería'], 'El marco con huecos y el balón dentro.'],

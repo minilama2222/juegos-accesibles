@@ -21,7 +21,7 @@ Trabajar **de bloqueante en bloqueante**. Cualquier ticket cuyos bloqueantes est
 | 13 | Catálogo único y piezas propias como SVG | hecho | 12 |
 | 14 | Nombres canónicos, variantes y fin de las repeticiones | hecho | 13 |
 | 15 | Galería `catalogo.html` | hecho | 14 |
-| 16 | Guardarraíles del catálogo en los tests | pendiente | 14 |
+| 16 | Guardarraíles del catálogo en los tests | hecho | 14 |
 | 17 | Flujo de rediseño y auditoría inicial | pendiente | 15, 16 |
 
 ### Serie de arte
