@@ -1128,6 +1128,73 @@ test('el puntero de la partida es el avatar elegido en el menú', async () => {
   await b.close();
 });
 
+// Pantalla completa cambia el tamaño del viewport sin recargar. El puntero es
+// un elemento del DOM y su estela un lienzo: los dos tienen que seguir al ratón.
+test('el puntero y su estela siguen al ratón al cambiar de tamaño la ventana', async () => {
+  const b = await chromium.launch();
+  try {
+    const p = await b.newPage({ viewport: { width: 900, height: 600 } });
+    await abrir(p);
+    await p.click('[data-juego="clickEstatico"]');
+    await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 30000 });
+
+    const centroDelPuntero = () =>
+      p.$eval('#puntero', (n) => {
+        const r = n.getBoundingClientRect();
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      });
+
+    const comprobar = async (x, y) => {
+      // Dos pasos: la estela es un trazo entre dos posiciones, no un punto.
+      await p.mouse.move(x - 40, y - 30);
+      await p.mouse.move(x, y);
+      await p.waitForTimeout(120);
+      const centro = await centroDelPuntero();
+      assert.ok(
+        Math.abs(centro.x - x) <= 1 && Math.abs(centro.y - y) <= 1,
+        `el centro del puntero (${centro.x.toFixed(1)}, ${centro.y.toFixed(1)}) cae en el ratón (${x}, ${y})`,
+      );
+
+      // El lienzo de la estela no puede quedarse con el tamaño anterior: si no
+      // se ajusta, el dibujo se estira y aparece lejos del puntero.
+      const lienzo = await p.$eval('#estela', (n) => ({
+        attr: [n.width, n.height],
+        css: [n.getBoundingClientRect().width, n.getBoundingClientRect().height],
+        dpr: Math.min(window.devicePixelRatio || 1, 2),
+      }));
+      assert.ok(
+        Math.abs(lienzo.attr[0] - lienzo.css[0] * lienzo.dpr) <= 1 &&
+          Math.abs(lienzo.attr[1] - lienzo.css[1] * lienzo.dpr) <= 1,
+        `la estela cubre el viewport: lienzo ${lienzo.attr.join('×')}, pantalla ${lienzo.css.join('×')} a ${lienzo.dpr}x`,
+      );
+
+      // Y la estela se pinta donde está la mano, no en un punto estirado.
+      const alpha = await p.evaluate(
+        ({ x, y }) => {
+          const c = document.querySelector('#estela');
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const ctx = c.getContext('2d');
+          return ctx.getImageData(Math.round(x * dpr), Math.round(y * dpr), 1, 1).data[3];
+        },
+        { x, y },
+      );
+      assert.ok(alpha > 0, `hay estela bajo el ratón (alfa ${alpha})`);
+    };
+
+    await comprobar(300, 200);
+
+    // Como al entrar en pantalla completa: el viewport crece de golpe.
+    await p.setViewportSize({ width: 1440, height: 900 });
+    await comprobar(700, 500);
+
+    // Y como al salir: vuelve a encogerse.
+    await p.setViewportSize({ width: 700, height: 500 });
+    await comprobar(350, 250);
+  } finally {
+    await b.close();
+  }
+});
+
 test('pulsar muy rápido al final no rompe la partida ni duplica pegatinas', async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1200, height: 800 } });

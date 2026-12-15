@@ -741,17 +741,33 @@ function seguirPuntero() {
   if (!p || !lienzo) return;
 
   const ctx = lienzo.getContext('2d');
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const ancho = window.innerWidth;
-  const alto = window.innerHeight;
-  lienzo.width = ancho * dpr;
-  lienzo.height = alto * dpr;
+  let dpr = 1;
+  let ancho = 0;
+  let alto = 0;
+
+  // La estela se pinta en un lienzo del tamaño del viewport. Al entrar o salir
+  // de pantalla completa (o al cambiar la ventana) ese tamaño cambia: si el
+  // lienzo no se ajusta, el dibujo se estira y la estela se separa del puntero.
+  const ajustarLienzo = () => {
+    const nuevoDpr = Math.min(window.devicePixelRatio || 1, 2);
+    const nuevoAncho = window.innerWidth;
+    const nuevoAlto = window.innerHeight;
+    if (nuevoAncho === ancho && nuevoAlto === alto && nuevoDpr === dpr) return;
+    dpr = nuevoDpr;
+    ancho = nuevoAncho;
+    alto = nuevoAlto;
+    lienzo.width = Math.round(ancho * dpr);
+    lienzo.height = Math.round(alto * dpr);
+  };
+  ajustarLienzo();
 
   const estela = crearEstela({ vidaMs: 450, huecos: 40 });
   const color = getComputedStyle(document.body).getPropertyValue('--acento').trim() || '#ffd54f';
 
   punteroHandler = (ev) => {
-    p.style.transform = `translate(${ev.clientX}px, ${ev.clientY}px)`;
+    // `translate(-50%, -50%)` centra el dibujo en el ratón sea cual sea su
+    // tamaño real (vmin o el mínimo de 46 px).
+    p.style.transform = `translate(${ev.clientX}px, ${ev.clientY}px) translate(-50%, -50%)`;
     estela.añadir(ev.clientX, ev.clientY, performance.now());
     escena?.moverPuntero?.(ev.clientX, ev.clientY);
   };
@@ -759,6 +775,7 @@ function seguirPuntero() {
 
   const dibujar = () => {
     if (!lienzo.isConnected) return;
+    ajustarLienzo();
     const ahora = performance.now();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, ancho, alto);

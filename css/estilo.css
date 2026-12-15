@@ -360,7 +360,9 @@ img {
   height: 6.6vmin;
   min-width: 46px;
   min-height: 46px;
-  margin: -3.3vmin 0 0 -3.3vmin;
+  /* El centro del puntero cae justo en el ratón: lo hace el `translate(-50%)`
+     de main.js. Sin márgenes en vmin, el centro no se descoloca cuando el
+     tamaño mínimo (46 px) manda ni al cambiar de pantalla completa. */
   border-radius: 50%;
   border: 0.35vmin solid #ffffff;
   background: var(--acento, #ffd54f);

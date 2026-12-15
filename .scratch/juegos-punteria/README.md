@@ -23,6 +23,7 @@ Trabajar **de bloqueante en bloqueante**. Cualquier ticket cuyos bloqueantes est
 | 15 | Galería `catalogo.html` | hecho | 14 |
 | 16 | Guardarraíles del catálogo en los tests | hecho | 14 |
 | 17 | Flujo de rediseño y auditoría inicial | hecho | 15, 16 |
+| 18 | Puntero y estela al entrar y salir de pantalla completa | hecho | — |
 
 ### Serie de arte
 
