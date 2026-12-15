@@ -18,7 +18,7 @@ Test de navegador nuevo: `el puntero y su estela siguen al ratón al cambiar de 
 **Fuera de alcance (siguiente ticket):** el lienzo del juego (Kaplay) se crea con el tamaño del
 viewport del momento y no se redimensiona. Al entrar en pantalla completa a mitad de partida el
 mundo sigue ocupando la esquina superior izquierda y los objetivos nuevos se colocan dentro del
-tamaño viejo. Arreglarlo pide recolocar cada mecánica, no solo el puntero.
+tamaño viejo. Arreglarlo pide recolocar cada mecánica, no solo el puntero. → Ticket 19.
 
 - [x] Que el lienzo de la estela siga el tamaño del viewport (y el `devicePixelRatio`) en cada
   fotograma, no solo al empezar la partida.

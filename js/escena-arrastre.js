@@ -1,4 +1,5 @@
 import { cargarKaplay } from './kaplay-carga.js';
+import { crearJuego } from './escena-canvas.js';
 import { crearMarcador } from './sesion.js';
 import { calcularRadio } from './objetivo.js';
 import { animarAparicion, progreso, APARICION_MS } from './animaciones.js';
@@ -36,12 +37,15 @@ export async function arrancarArrastre({
   const V_MIN = () => Math.min(window.innerWidth, window.innerHeight) / 100;
 
   // El dibujo es grande para agarrarlo sin precisión fina. La ayuda adaptativa
-  // agranda dibujo y zona por igual.
-  const baseObjetivo = calcularRadio({
-    vmin: V_MIN(),
-    minimo: Number.isFinite(mecanica.objetivoMinVmin) ? mecanica.objetivoMinVmin : 12,
-    maximo: Number.isFinite(mecanica.objetivoMaxVmin) ? mecanica.objetivoMaxVmin : 16,
-  });
+  // agranda dibujo y zona por igual. El tamaño se sortea una vez y solo se
+  // vuelve a sortear al cambiar el tamaño de la pantalla (otro vmin).
+  const sortearBase = () =>
+    calcularRadio({
+      vmin: V_MIN(),
+      minimo: Number.isFinite(mecanica.objetivoMinVmin) ? mecanica.objetivoMinVmin : 12,
+      maximo: Number.isFinite(mecanica.objetivoMaxVmin) ? mecanica.objetivoMaxVmin : 16,
+    });
+  let baseObjetivo = sortearBase();
 
   const estado = {
     mecanica: mecanica.id,
@@ -56,15 +60,7 @@ export async function arrancarArrastre({
     lista: false,
   };
 
-  const juego = kaplay({
-    canvas: document.getElementById('lienzo'),
-    global: false,
-    width: window.innerWidth,
-    height: window.innerHeight,
-    // Canvas transparente: el mundo se ve detrás y la zona se dibuja encima.
-    background: [0, 0, 0, 0],
-    touchToMouse: false,
-  });
+  const juego = crearJuego(kaplay);
 
   let objeto = null;
   let dibujo = null;
@@ -253,7 +249,7 @@ export async function arrancarArrastre({
       nuevoReparto({ animar: false });
       apareceEn = juego.time();
       objeto = juego.add([
-        juego.circle(baseObjetivo),
+        juego.circle(estado.objetivo.radioBase),
         juego.pos(estado.objetivo.x, estado.objetivo.y),
         juego.color(colorAcento),
         juego.outline(4, colorBlanco),
@@ -293,6 +289,17 @@ export async function arrancarArrastre({
     juego.go('arrastre');
   });
 
+  // Cambia el tamaño de la pantalla: el dibujo y la zona se reparten de nuevo
+  // dentro del tamaño nuevo. Si había un arrastre en curso, se cancela.
+  function redimensionar() {
+    if (!estado.lista) return;
+    agarrado = false;
+    estado.faseArrastre = 'inactivo';
+    baseObjetivo = sortearBase();
+    nuevoReparto({ animar: false });
+    alCambiar?.(oficial());
+  }
+
   return {
     estado: oficial,
     // Pulsar sobre el dibujo lo agarra; el resto de la pantalla no hace nada.
@@ -318,6 +325,7 @@ export async function arrancarArrastre({
       alCambiar?.(oficial());
     },
     soltar,
+    redimensionar,
     cancelar() {
       if (!agarrado) return;
       agarrado = false;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calcularRadio } from '../js/objetivo.js';
+import { calcularRadio, limitarAlBorde } from '../js/objetivo.js';
 
 test('el radio varía entre el mínimo y el máximo pedidos', () => {
   const chico = calcularRadio({ vmin: 9, minimo: 12, maximo: 22, azar: () => 0 });
@@ -23,4 +23,14 @@ test('dos tiradas seguidas dan tamaños distintos', () => {
   const a = calcularRadio({ vmin: 9, minimo: 12, maximo: 22, azar: () => 0.1 });
   const b = calcularRadio({ vmin: 9, minimo: 12, maximo: 22, azar: () => 0.9 });
   assert.notEqual(a, b);
+});
+
+test('limitarAlBorde deja el objetivo entero dentro de la pantalla', () => {
+  // Al encoger la ventana, un objetivo que estaba lejos se mete dentro.
+  assert.deepEqual(limitarAlBorde(900, 600, 80, 700, 500), { x: 612, y: 412 });
+  assert.deepEqual(limitarAlBorde(-40, -30, 80, 700, 500), { x: 88, y: 88 });
+});
+
+test('limitarAlBorde no mueve un objetivo que ya cabe', () => {
+  assert.deepEqual(limitarAlBorde(350, 250, 80, 700, 500), { x: 350, y: 250 });
 });

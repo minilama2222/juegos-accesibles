@@ -1,4 +1,5 @@
 import { cargarKaplay } from './kaplay-carga.js';
+import { crearJuego } from './escena-canvas.js';
 import { crearMarcador } from './sesion.js';
 import { calcularRadio } from './objetivo.js';
 import { animarAparicion, progreso, APARICION_MS } from './animaciones.js';
@@ -41,11 +42,14 @@ export async function arrancarMovimientoLento({
 
   // El tamaño de partida se sortea una sola vez. Solo la ayuda lo agranda y el
   // objetivo nunca baja de 44 px (objetivo.js), para poder seguirlo y clicarlo.
-  const baseObjetivo = calcularRadio({
-    vmin: V_MIN(),
-    minimo: Number.isFinite(mecanica.objetivoMinVmin) ? mecanica.objetivoMinVmin : 13,
-    maximo: Number.isFinite(mecanica.objetivoMaxVmin) ? mecanica.objetivoMaxVmin : 20,
-  });
+  // Se vuelve a sortear al cambiar el tamaño de la pantalla (otro vmin).
+  const sortearBase = () =>
+    calcularRadio({
+      vmin: V_MIN(),
+      minimo: Number.isFinite(mecanica.objetivoMinVmin) ? mecanica.objetivoMinVmin : 13,
+      maximo: Number.isFinite(mecanica.objetivoMaxVmin) ? mecanica.objetivoMaxVmin : 20,
+    });
+  let baseObjetivo = sortearBase();
 
   const estado = {
     mecanica: mecanica.id,
@@ -58,15 +62,7 @@ export async function arrancarMovimientoLento({
     lista: false,
   };
 
-  const juego = kaplay({
-    canvas: document.getElementById('lienzo'),
-    global: false,
-    width: window.innerWidth,
-    height: window.innerHeight,
-    // Canvas transparente: se ve el arte del mundo que hay detrás.
-    background: [0, 0, 0, 0],
-    touchToMouse: false,
-  });
+  const juego = crearJuego(kaplay);
 
   let objetivo;
   let dibujo = null;
@@ -247,6 +243,16 @@ export async function arrancarMovimientoLento({
     juego.go('movimientoLento');
   });
 
+  // Cambia el tamaño de la pantalla: el recorrido se recalcula con el vmin
+  // nuevo y la bola sigue en el mismo ángulo, sin dar un salto de sitio.
+  function redimensionar() {
+    if (!estado.lista) return;
+    baseObjetivo = sortearBase();
+    recalcularTrayectoria();
+    posicionarObjetivo();
+    alCambiar?.(oficial());
+  }
+
   return {
     estado: oficial,
     clic(x, y) {
@@ -258,6 +264,7 @@ export async function arrancarMovimientoLento({
         alCambiar?.(oficial());
       }
     },
+    redimensionar,
     detener() {
       estado.lista = false;
       juego.quit?.();

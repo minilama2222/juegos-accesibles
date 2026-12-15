@@ -119,6 +119,9 @@ Una serie de juegos web estáticos, sin build, publicada en GitHub Pages, que é
 ### Accesibilidad y ergonomía
 
 - Todo escalado con `vmin`; sin scroll accidental; pantalla completa opcional.
+- El lienzo del juego sigue al tamaño de la pantalla: al entrar o salir de pantalla completa
+  (o al cambiar la ventana) el mundo se recoloca dentro del tamaño nuevo, sin reiniciar la
+  partida.
 - `prefers-reduced-motion` reduce o elimina animaciones de confeti y partículas.
 - Táctil no soportado (detección y aviso discreto al padre).
 - Un `pointer-coarse` o móvil no rompe la página, simplemente no es el objetivo.

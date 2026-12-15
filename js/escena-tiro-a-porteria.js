@@ -1,4 +1,5 @@
 import { cargarKaplay } from './kaplay-carga.js';
+import { crearJuego } from './escena-canvas.js';
 import { crearMarcador } from './sesion.js';
 import { calcularRadio } from './objetivo.js';
 import { animarAcierto, animarTiro, progreso } from './animaciones.js';
@@ -42,18 +43,11 @@ export async function arrancarTiroAPorteria({ mundo, mecanica, alCambiar, alTerm
     lista: false,
   };
 
-  const juego = kaplay({
-    canvas: document.getElementById('lienzo'),
-    global: false,
-    width: window.innerWidth,
-    height: window.innerHeight,
-    // Canvas transparente: el mundo se ve detrás y la portería encima.
-    background: [0, 0, 0, 0],
-    touchToMouse: false,
-  });
+  const juego = crearJuego(kaplay);
 
   juego.loadSprite('objeto-mundo', mundo.imagen);
 
+  let objetosPorteria = [];
   let objetosHueco = [];
   let balon = null;
   let tiro = null;
@@ -90,6 +84,7 @@ export async function arrancarTiroAPorteria({ mundo, mecanica, alCambiar, alTerm
       juego.color(color),
     ]);
     b.opacity = opacidad;
+    objetosPorteria.push(b);
     return b;
   }
 
@@ -255,19 +250,26 @@ export async function arrancarTiroAPorteria({ mundo, mecanica, alCambiar, alTerm
     }
   }
 
+  // Monta la portería, los huecos y el balón para el tamaño de pantalla de
+  // ahora. Se repite al cambiar de tamaño: se destruye lo anterior y se vuelve
+  // a calcular con el ancho y el alto nuevos.
+  function montarPorteria() {
+    estado.porteria = geometriaPorteria({ ancho: juego.width(), alto: juego.height() });
+    const base = calcularRadio({
+      vmin: V_MIN(),
+      minimo: Number.isFinite(mecanica.objetivoMinVmin) ? mecanica.objetivoMinVmin : 9,
+      maximo: Number.isFinite(mecanica.objetivoMaxVmin) ? mecanica.objetivoMaxVmin : 13,
+    });
+    estado.huecos = escalarHuecos(crearHuecos({ porteria: estado.porteria, radio: base }), factorAyuda());
+
+    dibujarPorteria();
+    crearObjetosHuecos();
+    crearBalon();
+  }
+
   juego.onLoad(() => {
     juego.scene('tiroAPorteria', () => {
-      estado.porteria = geometriaPorteria({ ancho: juego.width(), alto: juego.height() });
-      const base = calcularRadio({
-        vmin: V_MIN(),
-        minimo: Number.isFinite(mecanica.objetivoMinVmin) ? mecanica.objetivoMinVmin : 9,
-        maximo: Number.isFinite(mecanica.objetivoMaxVmin) ? mecanica.objetivoMaxVmin : 13,
-      });
-      estado.huecos = escalarHuecos(crearHuecos({ porteria: estado.porteria, radio: base }), factorAyuda());
-
-      dibujarPorteria();
-      crearObjetosHuecos();
-      crearBalon();
+      montarPorteria();
       estado.lista = true;
       entrada(mundo.sonidos?.entrada);
       alCambiar?.(oficial());
@@ -281,12 +283,30 @@ export async function arrancarTiroAPorteria({ mundo, mecanica, alCambiar, alTerm
     juego.go('tiroAPorteria');
   });
 
+  // Cambia el tamaño de la pantalla: la portería, los huecos y el balón se
+  // montan de nuevo con el tamaño nuevo. El marcador no se toca.
+  function redimensionar() {
+    if (!estado.lista) return;
+    for (const o of objetosPorteria) o.destroy?.();
+    objetosPorteria = [];
+    for (const o of objetosHueco) o.destroy?.();
+    objetosHueco = [];
+    balon?.destroy?.();
+    balon = null;
+    tiro = null;
+    goles = [];
+    estado.balon = null;
+    montarPorteria();
+    alCambiar?.(oficial());
+  }
+
   return {
     estado: oficial,
     clic(x, y) {
       if (!estado.lista || marcador.leer().terminada) return;
       lanzar(x, y);
     },
+    redimensionar,
     detener() {
       estado.lista = false;
       juego.quit?.();

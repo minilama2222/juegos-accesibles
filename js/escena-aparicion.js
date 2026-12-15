@@ -1,6 +1,7 @@
 import { cargarKaplay } from './kaplay-carga.js';
+import { crearJuego } from './escena-canvas.js';
 import { crearMarcador } from './sesion.js';
-import { calcularRadio } from './objetivo.js';
+import { calcularRadio, limitarAlBorde } from './objetivo.js';
 import { animarAparicion, progreso, APARICION_MS } from './animaciones.js';
 import { prefiereMenosMovimiento } from './movimiento-reducido.js';
 import { acierto, entrada, error } from './audio.js';
@@ -27,12 +28,15 @@ export async function arrancarAparicion({ mundo, mecanica, alCambiar, alTerminar
   const marcador = crearMarcador({ meta: mecanica.meta ?? 6 });
   const V_MIN = () => Math.min(window.innerWidth, window.innerHeight) / 100;
   // El tamaño de partida se sortea una sola vez; la ayuda es lo único que lo
-  // agranda, y el objetivo nunca baja de 44 px.
-  const baseObjetivo = calcularRadio({
-    vmin: V_MIN(),
-    minimo: Number.isFinite(mecanica.objetivoMinVmin) ? mecanica.objetivoMinVmin : 12,
-    maximo: Number.isFinite(mecanica.objetivoMaxVmin) ? mecanica.objetivoMaxVmin : 20,
-  });
+  // agranda, y el objetivo nunca baja de 44 px. Solo se vuelve a sortear al
+  // cambiar el tamaño de la pantalla (otro vmin).
+  const sortearBase = () =>
+    calcularRadio({
+      vmin: V_MIN(),
+      minimo: Number.isFinite(mecanica.objetivoMinVmin) ? mecanica.objetivoMinVmin : 12,
+      maximo: Number.isFinite(mecanica.objetivoMaxVmin) ? mecanica.objetivoMaxVmin : 20,
+    });
+  let baseObjetivo = sortearBase();
 
   const estado = {
     mecanica: mecanica.id,
@@ -43,15 +47,7 @@ export async function arrancarAparicion({ mundo, mecanica, alCambiar, alTerminar
     lista: false,
   };
 
-  const juego = kaplay({
-    canvas: document.getElementById('lienzo'),
-    global: false,
-    width: window.innerWidth,
-    height: window.innerHeight,
-    // Canvas transparente: el fondo SVG del mundo se ve detrás.
-    background: [0, 0, 0, 0],
-    touchToMouse: false,
-  });
+  const juego = crearJuego(kaplay);
 
   let objetivo;
   let dibujo = null;
@@ -115,7 +111,8 @@ export async function arrancarAparicion({ mundo, mecanica, alCambiar, alTerminar
   // `desde` es la posición anterior: el objetivo nuevo cae lejos, para que
   // buscarlo forme parte del juego. Sin él, el primero aparece centrado.
   function colocarObjetivo(desde = null) {
-    const radio = baseObjetivo * ayuda.parametros().factorTamano;
+    const base = baseObjetivo;
+    const radio = base * ayuda.parametros().factorTamano;
     const { x, y } = elegirPosicionLejos({
       ancho: juego.width(),
       alto: juego.height(),
@@ -123,10 +120,10 @@ export async function arrancarAparicion({ mundo, mecanica, alCambiar, alTerminar
       desde,
     });
 
-    estado.objetivo = { x, y, radio, radioBase: baseObjetivo };
+    estado.objetivo = { x, y, radio, radioBase: base };
     if (objetivo) {
       objetivo.pos = juego.vec2(x, y);
-      objetivo.use(juego.circle(baseObjetivo));
+      objetivo.use(juego.circle(base));
       apareceEn = juego.time();
       colocarDibujo();
     }
@@ -265,6 +262,25 @@ export async function arrancarAparicion({ mundo, mecanica, alCambiar, alTerminar
     juego.go('aparicion');
   });
 
+  // Cambia el tamaño de la pantalla: la bola toma el radio del nuevo vmin y, si
+  // se ha quedado fuera, se mete dentro. La ventana y el progreso no se tocan.
+  function redimensionar() {
+    const o = estado.objetivo;
+    if (!estado.lista || !o) return;
+    baseObjetivo = sortearBase();
+    o.radioBase = baseObjetivo;
+    o.radio = o.radioBase * ayuda.parametros().factorTamano;
+    const pos = limitarAlBorde(o.x, o.y, o.radio, juego.width(), juego.height());
+    o.x = pos.x;
+    o.y = pos.y;
+    if (objetivo) {
+      objetivo.pos = juego.vec2(o.x, o.y);
+      objetivo.use(juego.circle(o.radioBase));
+    }
+    colocarDibujo();
+    alCambiar?.(oficial());
+  }
+
   return {
     estado: oficial,
     clic(x, y) {
@@ -290,6 +306,7 @@ export async function arrancarAparicion({ mundo, mecanica, alCambiar, alTerminar
       }
       alCambiar?.(oficial());
     },
+    redimensionar,
     detener() {
       estado.lista = false;
       juego.quit?.();

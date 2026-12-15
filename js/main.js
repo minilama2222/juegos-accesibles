@@ -799,6 +799,23 @@ function seguirPuntero() {
   requestAnimationFrame(dibujar);
 }
 
+// La partida ocupa toda la pantalla: al cambiar su tamaño (ventana o pantalla
+// completa) cada escena recoloca lo suyo dentro del tamaño nuevo. Se espera un
+// poco para que Kaplay haya medido el lienzo antes de recalcular.
+let redimensionPendiente = 0;
+function alCambiarPantalla() {
+  clearTimeout(redimensionPendiente);
+  redimensionPendiente = setTimeout(() => {
+    redimensionPendiente = 0;
+    if (estado.vista !== 'juego') return;
+    escena?.redimensionar?.();
+  }, 120);
+}
+window.addEventListener('resize', alCambiarPantalla);
+// Algunos navegadores entran en pantalla completa sin cambiar el viewport: el
+// aviso de pantalla completa asegura que la escena se entera igual.
+document.addEventListener('fullscreenchange', alCambiarPantalla);
+
 // Arrastre (ticket 11): pulsar y soltar llegan a la escena. Las mecánicas
 // anteriores no definen `pulsar`/`soltar`, así que su clic sigue igual.
 document.addEventListener('pointerdown', (ev) => {

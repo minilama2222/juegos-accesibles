@@ -1,4 +1,5 @@
 import { cargarKaplay } from './kaplay-carga.js';
+import { crearJuego } from './escena-canvas.js';
 import { animarAcierto, animarVolteo, progreso } from './animaciones.js';
 import { prefiereMenosMovimiento } from './movimiento-reducido.js';
 import { acierto, entrada, error } from './audio.js';
@@ -68,16 +69,18 @@ export async function arrancarParejas({
   const ancho = () => window.innerWidth;
   const alto = () => window.innerHeight;
   const margen = () => Math.max(16, Math.min(ancho(), alto()) * 0.035);
-  const layout = disposicionTablero({
-    parejas,
-    ancho: ancho(),
-    alto: alto(),
-    margen: margen(),
-    // Deja libre la franja de las herramientas (arriba) y la de "otro juego"
-    // (abajo). El tablero no hace scroll: vive entero dentro de la pantalla.
-    margenSuperior: Math.max(margen(), alto() * 0.1),
-    margenInferior: Math.max(margen(), alto() * 0.16),
-  });
+  const calcularLayout = () =>
+    disposicionTablero({
+      parejas,
+      ancho: ancho(),
+      alto: alto(),
+      margen: margen(),
+      // Deja libre la franja de las herramientas (arriba) y la de "otro juego"
+      // (abajo). El tablero no hace scroll: vive entero dentro de la pantalla.
+      margenSuperior: Math.max(margen(), alto() * 0.1),
+      margenInferior: Math.max(margen(), alto() * 0.16),
+    });
+  let layout = calcularLayout();
 
   const estado = {
     mecanica: mecanica.id,
@@ -91,14 +94,7 @@ export async function arrancarParejas({
     lista: false,
   };
 
-  const juego = kaplay({
-    canvas: document.getElementById('lienzo'),
-    global: false,
-    width: ancho(),
-    height: alto(),
-    background: [0, 0, 0, 0],
-    touchToMouse: false,
-  });
+  const juego = crearJuego(kaplay);
 
   for (const simbolo of simbolos) juego.loadSprite(`pareja-${simbolo}`, arte.get(simbolo).url);
   juego.loadSprite('dorso-mundo', arteDorso.url);
@@ -377,6 +373,26 @@ export async function arrancarParejas({
     juego.go('parejas');
   });
 
+  // Cambia el tamaño de la pantalla: el tablero se reparte de nuevo y las
+  // cartas se vuelven a dibujar en su sitio. La partida (qué está encontrado y
+  // qué está boca abajo) no se toca.
+  function redimensionar() {
+    if (!estado.lista) return;
+    layout = calcularLayout();
+    for (const v of visuales) {
+      if (!v) continue;
+      for (const o of [v.halo, v.dorso, v.iconoDorso, v.caraFondo, v.plato, v.cara]) o?.destroy?.();
+    }
+    visuales.length = 0;
+    volteos.clear();
+    celebraciones.length = 0;
+    for (const carta of partida.leer().cartas) {
+      crearCarta(carta.id, carta.simbolo);
+      aplicarVisual(carta.id);
+    }
+    alCambiar?.(oficial());
+  }
+
   return {
     estado: oficial,
     clic(x, y) {
@@ -394,6 +410,7 @@ export async function arrancarParejas({
       }
       alCambiar?.(oficial());
     },
+    redimensionar,
     detener() {
       estado.lista = false;
       juego.quit?.();

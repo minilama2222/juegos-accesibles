@@ -1,7 +1,8 @@
 import { cargarKaplay } from './kaplay-carga.js';
+import { crearJuego } from './escena-canvas.js';
 import { crearHover } from './hover.js';
 import { crearMarcador } from './sesion.js';
-import { calcularRadio } from './objetivo.js';
+import { calcularRadio, limitarAlBorde } from './objetivo.js';
 import { animarAparicion, progreso, APARICION_MS } from './animaciones.js';
 import { prefiereMenosMovimiento } from './movimiento-reducido.js';
 import { arrancarCausaEfecto } from './escena-causa-efecto.js';
@@ -13,14 +14,6 @@ import { arrancarParejas } from './escena-parejas.js';
 import { arrancarArrastre } from './escena-arrastre.js';
 import { acierto, entrada } from './audio.js';
 import { crearAyuda } from './ayuda.js';
-
-// Deja el objetivo dentro de la pantalla con un margen mínimo.
-function limitarAlBorde(x, y, radio, ancho, alto) {
-  return {
-    x: Math.min(ancho - radio - 8, Math.max(radio + 8, x)),
-    y: Math.min(alto - radio - 8, Math.max(radio + 8, y)),
-  };
-}
 
 // Registro de escenas por mecánica. Añadir una mecánica es añadir su arranque
 // aquí (y su entrada en MECANICAS); nada de cadenas de ifs que crezcan sin fin.
@@ -58,16 +51,7 @@ export async function arrancarEscena(opciones) {
     lista: false,
   };
 
-  const juego = kaplay({
-    canvas: document.getElementById('lienzo'),
-    global: false,
-    width: window.innerWidth,
-    height: window.innerHeight,
-    // Canvas transparente: el color y el arte del mundo viven detrás (CSS/SVG).
-    // Sin esto Kaplay pinta su tablero de transparencia por defecto.
-    background: [0, 0, 0, 0],
-    touchToMouse: false,
-  });
+  const juego = crearJuego(kaplay);
 
   let objetivo;
   let dibujo = null;
@@ -298,6 +282,25 @@ export async function arrancarEscena(opciones) {
     return o ? Math.hypot(x - o.x, y - o.y) <= o.radio : false;
   }
 
+  // Cambia el tamaño de la pantalla: la bola toma el radio del nuevo vmin y, si
+  // se ha quedado fuera, se mete dentro. No cambia el progreso ni el sitio más
+  // de lo necesario.
+  function redimensionar() {
+    const o = estado.objetivo;
+    if (!estado.lista || !o) return;
+    o.radioBase = tamBase();
+    o.radio = o.radioBase * ayuda.parametros().factorTamano;
+    const pos = limitarAlBorde(o.x, o.y, o.radio, juego.width(), juego.height());
+    o.x = pos.x;
+    o.y = pos.y;
+    if (objetivo) {
+      objetivo.pos = juego.vec2(o.x, o.y);
+      objetivo.use(juego.circle(o.radioBase));
+    }
+    colocarDibujo();
+    alCambiar?.(oficial());
+  }
+
   return {
     estado: oficial,
     moverPuntero(x, y) {
@@ -306,6 +309,7 @@ export async function arrancarEscena(opciones) {
       if (dentro(x, y)) hover.entrar();
       else hover.salir();
     },
+    redimensionar,
     detener() {
       estado.lista = false;
       juego.quit?.();

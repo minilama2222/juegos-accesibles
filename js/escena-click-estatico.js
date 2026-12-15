@@ -1,6 +1,7 @@
 import { cargarKaplay } from './kaplay-carga.js';
+import { crearJuego } from './escena-canvas.js';
 import { crearMarcador } from './sesion.js';
-import { calcularRadio } from './objetivo.js';
+import { calcularRadio, limitarAlBorde } from './objetivo.js';
 import { animarAparicion, progreso, APARICION_MS } from './animaciones.js';
 import { prefiereMenosMovimiento } from './movimiento-reducido.js';
 import { acierto, entrada, error } from './audio.js';
@@ -18,12 +19,15 @@ export async function arrancarClickEstatico({ mundo, mecanica, alCambiar, alTerm
   const marcador = crearMarcador({ meta: mecanica.meta ?? 8 });
   const V_MIN = () => Math.min(window.innerWidth, window.innerHeight) / 100;
   // El tamaño de partida se sortea una sola vez: entre aciertos solo cambia el
-  // sitio, y la ayuda adaptativa es lo único que lo agranda.
-  const baseObjetivo = calcularRadio({
-    vmin: V_MIN(),
-    minimo: Number.isFinite(mecanica.objetivoMinVmin) ? mecanica.objetivoMinVmin : 14,
-    maximo: Number.isFinite(mecanica.objetivoMaxVmin) ? mecanica.objetivoMaxVmin : 22,
-  });
+  // sitio, y la ayuda adaptativa es lo único que lo agranda. Solo se vuelve a
+  // sortear al cambiar el tamaño de la pantalla (otro vmin).
+  const sortearBase = () =>
+    calcularRadio({
+      vmin: V_MIN(),
+      minimo: Number.isFinite(mecanica.objetivoMinVmin) ? mecanica.objetivoMinVmin : 14,
+      maximo: Number.isFinite(mecanica.objetivoMaxVmin) ? mecanica.objetivoMaxVmin : 22,
+    });
+  let baseObjetivo = sortearBase();
 
   const estado = {
     mecanica: mecanica.id,
@@ -34,15 +38,7 @@ export async function arrancarClickEstatico({ mundo, mecanica, alCambiar, alTerm
     lista: false,
   };
 
-  const juego = kaplay({
-    canvas: document.getElementById('lienzo'),
-    global: false,
-    width: window.innerWidth,
-    height: window.innerHeight,
-    // Canvas transparente: el fondo SVG del mundo se ve detrás.
-    background: [0, 0, 0, 0],
-    touchToMouse: false,
-  });
+  const juego = crearJuego(kaplay);
 
   let objetivo;
   let dibujo = null;
@@ -199,6 +195,25 @@ export async function arrancarClickEstatico({ mundo, mecanica, alCambiar, alTerm
     juego.go('clickEstatico');
   });
 
+  // Cambia el tamaño de la pantalla: la bola toma el radio del nuevo vmin y, si
+  // se ha quedado fuera, se mete dentro. El progreso no se toca.
+  function redimensionar() {
+    const o = estado.objetivo;
+    if (!estado.lista || !o) return;
+    baseObjetivo = sortearBase();
+    o.radioBase = baseObjetivo;
+    o.radio = o.radioBase * ayuda.parametros().factorTamano;
+    const pos = limitarAlBorde(o.x, o.y, o.radio, juego.width(), juego.height());
+    o.x = pos.x;
+    o.y = pos.y;
+    if (objetivo) {
+      objetivo.pos = juego.vec2(o.x, o.y);
+      objetivo.use(juego.circle(o.radioBase));
+    }
+    colocarDibujo();
+    alCambiar?.(oficial());
+  }
+
   return {
     estado: oficial,
     clic(x, y) {
@@ -209,6 +224,7 @@ export async function arrancarClickEstatico({ mundo, mecanica, alCambiar, alTerm
         alCambiar?.(oficial());
       }
     },
+    redimensionar,
     detener() {
       estado.lista = false;
       juego.quit?.();

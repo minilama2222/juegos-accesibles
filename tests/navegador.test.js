@@ -1148,7 +1148,21 @@ test('el puntero y su estela siguen al ratón al cambiar de tamaño la ventana',
       // Dos pasos: la estela es un trazo entre dos posiciones, no un punto.
       await p.mouse.move(x - 40, y - 30);
       await p.mouse.move(x, y);
-      await p.waitForTimeout(120);
+      await p.waitForTimeout(60);
+
+      // Lo primero es leer la estela: vive 450 ms y no puede esperar a más
+      // consultas. Tiene que estar bajo la mano, no en un punto estirado.
+      const alpha = await p.evaluate(
+        ({ x, y }) => {
+          const c = document.querySelector('#estela');
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const ctx = c.getContext('2d');
+          return ctx.getImageData(Math.round(x * dpr), Math.round(y * dpr), 1, 1).data[3];
+        },
+        { x, y },
+      );
+      assert.ok(alpha > 0, `hay estela bajo el ratón (alfa ${alpha})`);
+
       const centro = await centroDelPuntero();
       assert.ok(
         Math.abs(centro.x - x) <= 1 && Math.abs(centro.y - y) <= 1,
@@ -1167,18 +1181,6 @@ test('el puntero y su estela siguen al ratón al cambiar de tamaño la ventana',
           Math.abs(lienzo.attr[1] - lienzo.css[1] * lienzo.dpr) <= 1,
         `la estela cubre el viewport: lienzo ${lienzo.attr.join('×')}, pantalla ${lienzo.css.join('×')} a ${lienzo.dpr}x`,
       );
-
-      // Y la estela se pinta donde está la mano, no en un punto estirado.
-      const alpha = await p.evaluate(
-        ({ x, y }) => {
-          const c = document.querySelector('#estela');
-          const dpr = Math.min(window.devicePixelRatio || 1, 2);
-          const ctx = c.getContext('2d');
-          return ctx.getImageData(Math.round(x * dpr), Math.round(y * dpr), 1, 1).data[3];
-        },
-        { x, y },
-      );
-      assert.ok(alpha > 0, `hay estela bajo el ratón (alfa ${alpha})`);
     };
 
     await comprobar(300, 200);
@@ -1190,6 +1192,142 @@ test('el puntero y su estela siguen al ratón al cambiar de tamaño la ventana',
     // Y como al salir: vuelve a encogerse.
     await p.setViewportSize({ width: 700, height: 500 });
     await comprobar(350, 250);
+  } finally {
+    await b.close();
+  }
+});
+
+// Pantalla completa cambia el tamaño de la pantalla sin recargar. El lienzo y
+// el mundo tienen que ocupar el tamaño nuevo: el objetivo se recoloca dentro.
+test('el objetivo se recoloca dentro de la pantalla al cambiar de tamaño', async () => {
+  const b = await chromium.launch();
+  try {
+    const p = await b.newPage({ viewport: { width: 900, height: 600 } });
+    await abrir(p);
+    await p.click('[data-juego="clickEstatico"]');
+    await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 30000 });
+
+    const lienzoCubre = () => {
+      const r = document.querySelector('#lienzo').getBoundingClientRect();
+      return Math.abs(r.width - innerWidth) <= 1 && Math.abs(r.height - innerHeight) <= 1;
+    };
+
+    // Como al entrar en pantalla completa: el lienzo crece con la ventana.
+    await p.setViewportSize({ width: 1440, height: 900 });
+    await p.waitForFunction(lienzoCubre, null, { timeout: 5000 });
+
+    // Como al salir: la ventana se queda pequeña y el objetivo no puede quedar
+    // fuera, o el niño no podría clicarlo. (Que se pueda clicar después se
+    // comprueba en los tests de portería, parejas y arrastre.)
+    await p.setViewportSize({ width: 480, height: 360 });
+    await p.waitForFunction(
+      () => {
+        const o = window.juego?.escena?.objetivo;
+        return !!o && o.x - o.radio >= 0 && o.y - o.radio >= 0 && o.x + o.radio <= innerWidth && o.y + o.radio <= innerHeight;
+      },
+      null,
+      { timeout: 5000 },
+    );
+    assert.ok(await p.evaluate(lienzoCubre), 'el lienzo sigue a la ventana pequeña');
+  } finally {
+    await b.close();
+  }
+});
+
+test('el tablero de parejas se reparte de nuevo al cambiar de tamaño', async () => {
+  const b = await chromium.launch();
+  try {
+    const p = await b.newPage({ viewport: { width: 900, height: 600 } });
+    await abrir(p);
+    await p.click('[data-juego="parejas"][data-parejas="4"]');
+    await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 30000 });
+
+    const cartasDentro = () => {
+      const cartas = window.juego?.escena?.cartas ?? [];
+      return (
+        cartas.length > 0 &&
+        cartas.every(
+          (c) =>
+            c.x - c.lado / 2 >= 0 && c.y - c.lado / 2 >= 0 && c.x + c.lado / 2 <= innerWidth && c.y + c.lado / 2 <= innerHeight,
+        )
+      );
+    };
+
+    await p.setViewportSize({ width: 1440, height: 900 });
+    await p.waitForFunction(cartasDentro, null, { timeout: 5000 });
+
+    await p.setViewportSize({ width: 500, height: 400 });
+    await p.waitForFunction(cartasDentro, null, { timeout: 5000 });
+    assert.ok(await p.evaluate(cartasDentro), 'las cartas caben en la ventana pequeña');
+
+    // Y se puede seguir jugando: girar la primera carta funciona.
+    const carta = await p.evaluate(() => window.juego.escena.cartas[0]);
+    await p.mouse.click(carta.x, carta.y);
+    await p.waitForFunction(() => window.juego?.escena?.cartas?.[0]?.estado !== 'oculta', null, { timeout: 4000 });
+  } finally {
+    await b.close();
+  }
+});
+
+test('la portería se monta de nuevo al cambiar de tamaño', async () => {
+  const b = await chromium.launch();
+  try {
+    const p = await b.newPage({ viewport: { width: 900, height: 600 } });
+    await abrir(p);
+    await p.click('[data-juego="tiroAPorteria"]');
+    await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 30000 });
+
+    await p.setViewportSize({ width: 420, height: 320 });
+    await p.waitForFunction(
+      () => {
+        const e = window.juego?.escena;
+        return (
+          !!e?.porteria &&
+          e.porteria.x >= 0 &&
+          e.porteria.y >= 0 &&
+          e.porteria.x + e.porteria.ancho <= innerWidth &&
+          e.porteria.y + e.porteria.alto <= innerHeight &&
+          e.huecos.length > 0
+        );
+      },
+      null,
+      { timeout: 5000 },
+    );
+
+    const hueco = await p.evaluate(() => window.juego.escena.huecos[0]);
+    await p.mouse.click(hueco.x, hueco.y);
+    await p.waitForFunction(() => window.juego?.escena?.aciertos === 1, null, { timeout: 4000 });
+  } finally {
+    await b.close();
+  }
+});
+
+test('el arrastre reparte dibujo y zona dentro del tamaño nuevo', async () => {
+  const b = await chromium.launch();
+  try {
+    const p = await b.newPage({ viewport: { width: 900, height: 600 } });
+    await abrir(p);
+    await p.click('[data-juego="arrastre"]');
+    await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 30000 });
+
+    await p.setViewportSize({ width: 480, height: 360 });
+    await p.waitForFunction(
+      () => {
+        const a = window.juego?.escena?.arrastre;
+        const dentro = (punto, r) =>
+          !!punto && punto.x - r >= 0 && punto.y - r >= 0 && punto.x + r <= innerWidth && punto.y + r <= innerHeight;
+        return !!a && dentro(a.inicio, a.objetivo?.radio ?? 0) && dentro(a.zona, a.zona?.radio ?? 0);
+      },
+      null,
+      { timeout: 5000 },
+    );
+
+    const { inicio, zona } = await p.evaluate(() => window.juego.escena.arrastre);
+    await p.mouse.move(inicio.x, inicio.y);
+    await p.mouse.down();
+    await p.mouse.move(zona.x, zona.y, { steps: 10 });
+    await p.mouse.up();
+    await p.waitForFunction(() => window.juego?.escena?.aciertos === 1, null, { timeout: 4000 });
   } finally {
     await b.close();
   }

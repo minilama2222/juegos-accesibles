@@ -1,4 +1,5 @@
 import { cargarKaplay } from './kaplay-carga.js';
+import { crearJuego } from './escena-canvas.js';
 import { crearMarcador } from './sesion.js';
 import { animarBrote, progreso, BROTE_MS } from './animaciones.js';
 import { prefiereMenosMovimiento } from './movimiento-reducido.js';
@@ -24,16 +25,7 @@ export async function arrancarCausaEfecto({ mundo, mecanica, alCambiar, alTermin
     lista: false,
   };
 
-  const juego = kaplay({
-    canvas: document.getElementById('lienzo'),
-    global: false,
-    width: window.innerWidth,
-    height: window.innerHeight,
-    // Canvas transparente: el color y el arte del mundo viven detrás (CSS/SVG).
-    // Sin esto Kaplay pinta su tablero de transparencia por defecto.
-    background: [0, 0, 0, 0],
-    touchToMouse: false,
-  });
+  const juego = crearJuego(kaplay);
 
   juego.loadSprite('objeto-mundo', mundo.imagen);
 

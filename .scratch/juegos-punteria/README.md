@@ -24,6 +24,7 @@ Trabajar **de bloqueante en bloqueante**. Cualquier ticket cuyos bloqueantes est
 | 16 | Guardarraíles del catálogo en los tests | hecho | 14 |
 | 17 | Flujo de rediseño y auditoría inicial | hecho | 15, 16 |
 | 18 | Puntero y estela al entrar y salir de pantalla completa | hecho | — |
+| 19 | El mundo ocupa la pantalla nueva | hecho | 18 |
 
 ### Serie de arte
 
