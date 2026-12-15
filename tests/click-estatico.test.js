@@ -80,3 +80,23 @@ test('un clic dentro del radio acierta y uno fuera falla', () => {
   assert.equal(estaDentro(objetivo, 381, 200), false);
   assert.equal(estaDentro(null, 300, 200), false);
 });
+
+test('con franjas de mandos, ninguna posición candidata cae debajo de un botón', () => {
+  // Las franjas que mide js/mandos.js: mandos arriba, salir abajo.
+  const superior = 79;
+  const inferior = 87;
+  const ancho = 900;
+  const alto = 600;
+  const radio = 50;
+  const candidatas = posicionesCandidatas({ ancho, alto, radio, superior, inferior });
+  assert.ok(candidatas.length > 0, 'sigue habiendo sitio para colocar');
+  for (const p of candidatas) {
+    assert.ok(p.y - radio >= superior, `ninguna candidata sube a la franja de los mandos (${p.y})`);
+    assert.ok(p.y + radio <= alto - inferior, `ninguna candidata baja a la de salir (${p.y})`);
+  }
+});
+
+test('con franjas, el primer objetivo aparece en el centro de la zona útil', () => {
+  const p = elegirPosicionLejos({ ancho: 900, alto: 600, radio: 50, desde: null, superior: 80, inferior: 90 });
+  assert.deepEqual(p, { x: 450, y: 295 });
+});

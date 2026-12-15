@@ -1,5 +1,6 @@
 import { cargarKaplay } from './kaplay-carga.js';
 import { crearJuego } from './escena-canvas.js';
+import { medirBandas } from './mandos.js';
 import { crearMarcador } from './sesion.js';
 import { calcularRadio } from './objetivo.js';
 import { animarAparicion, progreso, APARICION_MS } from './animaciones.js';
@@ -46,6 +47,9 @@ export async function arrancarArrastre({
       maximo: Number.isFinite(mecanica.objetivoMaxVmin) ? mecanica.objetivoMaxVmin : 16,
     });
   let baseObjetivo = sortearBase();
+  // Franjas que ocupan los mandos (sonido, música, pantalla completa y salir):
+  // ni el dibujo ni la zona caen debajo de un botón.
+  const bandas = () => medirBandas();
 
   const estado = {
     mecanica: mecanica.id,
@@ -124,6 +128,7 @@ export async function arrancarArrastre({
       ancho: juego.width(),
       alto: juego.height(),
       radioObjetivo: radio,
+      ...bandas(),
     });
     estado.inicio = { x: reparto.inicio.x, y: reparto.inicio.y };
     estado.zona = { ...reparto.zona };

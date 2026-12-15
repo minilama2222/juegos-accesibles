@@ -59,6 +59,45 @@ async function abrir(p) {
   await p.waitForFunction(() => window.juego !== undefined, null, { timeout: 15000 });
 }
 
+// Los botones de la partida (sonido, música, pantalla completa y salir) se
+// comen los clics que caen encima. Nada que haya que clicar puede caer debajo.
+async function zonasDeMandos(p) {
+  return p.evaluate(() => {
+    const caja = (selector) => {
+      const r = document.querySelector(selector).getBoundingClientRect();
+      return { x: r.x, y: r.y, ancho: r.width, alto: r.height };
+    };
+    return { mandos: caja('.herramientas--juego'), salir: caja('#otro-juego') };
+  });
+}
+
+function chocaConBoton(punto, caja) {
+  return (
+    punto.x + punto.radio > caja.x &&
+    punto.x - punto.radio < caja.x + caja.ancho &&
+    punto.y + punto.radio > caja.y &&
+    punto.y - punto.radio < caja.y + caja.alto
+  );
+}
+
+// Lo que se puede clicar en la escena, con su radio: objetivos, cartas, huecos
+// o el dibujo y la zona del arrastre.
+function puntosClicables(p) {
+  return p.evaluate(() => {
+    const e = window.juego?.escena;
+    if (!e) return [];
+    if (e.cartas?.length) return e.cartas.map((c) => ({ x: c.x, y: c.y, radio: c.lado / 2 }));
+    if (e.huecos?.length) return e.huecos.map((h) => ({ x: h.x, y: h.y, radio: h.radio ?? h.radioBase }));
+    if (e.arrastre) {
+      return [
+        { x: e.arrastre.inicio.x, y: e.arrastre.inicio.y, radio: e.arrastre.objetivo?.radio ?? 0 },
+        { x: e.arrastre.zona.x, y: e.arrastre.zona.y, radio: e.arrastre.zona.radio },
+      ];
+    }
+    return e.objetivo ? [{ x: e.objetivo.x, y: e.objetivo.y, radio: e.objetivo.radio }] : [];
+  });
+}
+
 // La galería de desarrollo termina de pintar cuando `#resumen` deja de decir
 // «Cargando». No se esperan las ~1000 imágenes: los conteos se leen del DOM y
 // las fuentes rotas se delatan solas en `.avisos` o con `.muestra--falla`.
@@ -173,31 +212,34 @@ test('el botón otro juego siempre visible vuelve al menú', async () => {
 
 test('quedarse encima hasta llenar cuenta un acierto y el objetivo se recoloca lejos', async () => {
   const b = await chromium.launch();
-  const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
-  await abrir(p);
-  await p.click('[data-juego="hover"]');
-  await p.waitForFunction(() => window.juego?.escena?.lista === true);
-  const antes = await p.evaluate(() => window.juego.escena.objetivo);
-  const aciertosPrevios = await p.evaluate(() => window.juego.escena.aciertos);
-  await p.mouse.move(antes.x, antes.y);
-  await p.mouse.move(antes.x + 1, antes.y);
-  await p.mouse.move(antes.x, antes.y);
-  await p.waitForFunction(() => window.juego.escena.hoverLleno > 0.5, null, { timeout: 5000 });
-  const leido = await p
-    .waitForFunction(
-      ({ n, o }) => {
-        const e = window.juego?.escena;
-        if (!e || e.aciertos <= n) return false;
-        const d = Math.hypot(e.objetivo.x - o.x, e.objetivo.y - o.y);
-        return d > o.radio * 2.5 ? { d } : false;
-      },
-      { n: aciertosPrevios, o: antes },
-      { timeout: 30000 },
-    )
-    .then((h) => h.jsonValue())
-    .catch(() => null);
-  assert.ok(leido, 'el objetivo debe moverse lejos del anterior');
-  await b.close();
+  try {
+    const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
+    await abrir(p);
+    await p.click('[data-juego="hover"]');
+    await p.waitForFunction(() => window.juego?.escena?.lista === true);
+    const antes = await p.evaluate(() => window.juego.escena.objetivo);
+    const aciertosPrevios = await p.evaluate(() => window.juego.escena.aciertos);
+    await p.mouse.move(antes.x, antes.y);
+    await p.mouse.move(antes.x + 1, antes.y);
+    await p.mouse.move(antes.x, antes.y);
+    await p.waitForFunction(() => window.juego.escena.hoverLleno > 0.5, null, { timeout: 5000 });
+    const leido = await p
+      .waitForFunction(
+        ({ n, o }) => {
+          const e = window.juego?.escena;
+          if (!e || e.aciertos <= n) return false;
+          const d = Math.hypot(e.objetivo.x - o.x, e.objetivo.y - o.y);
+          return d > o.radio * 2.5 ? { d } : false;
+        },
+        { n: aciertosPrevios, o: antes },
+        { timeout: 30000 },
+      )
+      .then((h) => h.jsonValue())
+      .catch(() => null);
+    assert.ok(leido, 'el objetivo debe moverse lejos del anterior');
+  } finally {
+    await b.close();
+  }
 });
 
 test('el objetivo nunca es menor de 44 px', async () => {
@@ -1328,6 +1370,62 @@ test('el arrastre reparte dibujo y zona dentro del tamaño nuevo', async () => {
     await p.mouse.move(zona.x, zona.y, { steps: 10 });
     await p.mouse.up();
     await p.waitForFunction(() => window.juego?.escena?.aciertos === 1, null, { timeout: 4000 });
+  } finally {
+    await b.close();
+  }
+});
+
+// Los botones de la partida se comen los clics: nada que haya que clicar puede
+// caer debajo. En una ventana pequeña los botones ocupan mucha franja: es el
+// caso peor, y el que antes dejaba objetivos debajo del sonido.
+test('nada que clicar cae debajo de los botones de la partida', async () => {
+  const b = await chromium.launch();
+  try {
+    const p = await b.newPage({ viewport: { width: 480, height: 360 } });
+    await abrir(p);
+    for (const [nombre, selector] of [
+      ['hover', '[data-juego="hover"]'],
+      ['click estático', '[data-juego="clickEstatico"]'],
+      ['aparición', '[data-juego="aparicion"]'],
+      ['movimiento lento', '[data-juego="movimientoLento"]'],
+      ['tiro a portería', '[data-juego="tiroAPorteria"]'],
+      ['parejas', '[data-juego="parejas"][data-parejas="4"]'],
+      ['arrastre', '[data-juego="arrastre"]'],
+    ]) {
+      await p.click(selector);
+      await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 30000 });
+      await p.waitForTimeout(200);
+      const zonas = await zonasDeMandos(p);
+      const puntos = await puntosClicables(p);
+      assert.ok(puntos.length > 0, `${nombre}: hay algo que clicar`);
+      for (const punto of puntos) {
+        const donde = `(${Math.round(punto.x)}, ${Math.round(punto.y)})`;
+        assert.ok(!chocaConBoton(punto, zonas.mandos), `${nombre}: ${donde} no cae debajo de sonido/música/pantalla`);
+        assert.ok(!chocaConBoton(punto, zonas.salir), `${nombre}: ${donde} no cae debajo de salir`);
+      }
+      await p.click('[data-accion="otro-juego"]');
+      await p.waitForSelector('[data-mundo]');
+    }
+  } finally {
+    await b.close();
+  }
+});
+
+test('cinco objetivos seguidos de click estático se pueden clicar', async () => {
+  const b = await chromium.launch();
+  try {
+    const p = await b.newPage({ viewport: { width: 480, height: 360 } });
+    await abrir(p);
+    await p.click('[data-juego="clickEstatico"]');
+    await p.waitForFunction(() => window.juego?.escena?.lista === true, null, { timeout: 30000 });
+    const zonas = await zonasDeMandos(p);
+    for (let i = 1; i <= 5; i++) {
+      const o = await p.evaluate(() => window.juego.escena.objetivo);
+      assert.ok(!chocaConBoton(o, zonas.mandos), `objetivo ${i}: no cae debajo de sonido/música/pantalla`);
+      assert.ok(!chocaConBoton(o, zonas.salir), `objetivo ${i}: no cae debajo de salir`);
+      await p.mouse.click(o.x, o.y);
+      await p.waitForFunction((n) => window.juego?.escena?.aciertos === n, i, { timeout: 4000 });
+    }
   } finally {
     await b.close();
   }

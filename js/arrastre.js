@@ -21,12 +21,18 @@ function acotar(valor, minimo, maximo) {
 // Reparte el dibujo y su zona: en pantalla ancha, uno a cada lado; en pantalla
 // alta, uno arriba y otro abajo. Ambos caben enteros con margen y queda
 // recorrido de sobra entre ellos.
-export function elegirReparto({ ancho, alto, radioObjetivo, margen = MARGEN }) {
+export function elegirReparto({ ancho, alto, radioObjetivo, margen = MARGEN, superior = 0, inferior = 0 }) {
   const anchoSeguro = Number.isFinite(ancho) && ancho > 0 ? ancho : 1;
   const altoSeguro = Number.isFinite(alto) && alto > 0 ? alto : 1;
   const radio = Number.isFinite(radioObjetivo) && radioObjetivo > 0 ? radioObjetivo : 1;
   const radioZona = radio * FACTOR_ZONA;
   const horizontal = anchoSeguro >= altoSeguro;
+  // Las franjas de los mandos quedan fuera del reparto (js/mandos.js).
+  const sup = Math.max(0, Number.isFinite(superior) ? superior : 0);
+  const inf = Math.max(0, Number.isFinite(inferior) ? inferior : 0);
+  const altoUtil = Math.max(1, altoSeguro - sup - inf);
+  const minY = (r) => sup + r + margen;
+  const maxY = (r) => sup + altoUtil - r - margen;
 
   if (horizontal) {
     const xInicio = acotar(anchoSeguro * 0.22, radio + margen, anchoSeguro - radio - margen);
@@ -35,19 +41,15 @@ export function elegirReparto({ ancho, alto, radioObjetivo, margen = MARGEN }) {
       radioZona + margen,
       anchoSeguro - radioZona - margen,
     );
-    const y = altoSeguro / 2;
+    const y = sup + altoUtil / 2;
     return {
       inicio: { x: xInicio, y, radio },
       zona: { x: xZona, y, radio: radioZona },
     };
   }
 
-  const yInicio = acotar(altoSeguro * 0.25, radio + margen, altoSeguro - radio - margen);
-  const yZona = acotar(
-    altoSeguro * 0.75,
-    radioZona + margen,
-    altoSeguro - radioZona - margen,
-  );
+  const yInicio = acotar(sup + altoUtil * 0.25, minY(radio), maxY(radio));
+  const yZona = acotar(sup + altoUtil * 0.75, minY(radioZona), maxY(radioZona));
   const x = anchoSeguro / 2;
   return {
     inicio: { x, y: yInicio, radio },

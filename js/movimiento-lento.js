@@ -59,19 +59,26 @@ export function crearTrayectoria({
   giro = 1,
   lobulos = LOBULOS,
   ondulacion = ONDULACION,
+  superior = 0,
+  inferior = 0,
 } = {}) {
   const w = Math.max(0, numero(ancho, 0));
   const h = Math.max(0, numero(alto, 0));
   const r = Math.max(0, numero(radio, 0));
   const m = Math.max(0, numero(margen, MARGEN_TRAYECTORIA));
-  const centro = { x: w / 2, y: h / 2 };
+  // Las franjas de los mandos se restan del recorrido: el objetivo no pasa por
+  // debajo de los botones de sonido ni del de salir (js/mandos.js).
+  const sup = Math.max(0, numero(superior, 0));
+  const inf = Math.max(0, numero(inferior, 0));
+  const util = Math.max(0, h - sup - inf);
+  const centro = { x: w / 2, y: sup + util / 2 };
 
   // Se reserva el hueco del dibujo y el margen; la ondulación se reparte dentro
   // de ese hueco para que el pico de la curva tampoco se salga.
   const amplitud = Math.max(0, numero(ondulacion, ONDULACION));
   const escala = 1 + amplitud;
   const radioX = Math.max(0, (w - 2 * (r + m)) / 2) / escala;
-  const radioY = Math.max(0, (h - 2 * (r + m)) / 2) / escala;
+  const radioY = Math.max(0, (util - 2 * (r + m)) / 2) / escala;
   const lobulosValidos = Math.max(1, Math.trunc(numero(lobulos, LOBULOS)));
   const sentido = numero(giro, 1) < 0 ? -1 : 1;
   const desfase = numero(fase, 0);

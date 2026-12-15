@@ -16,12 +16,13 @@ export function distanciaEntre(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
-// Rejilla de posiciones seguras: siempre dentro de la pantalla con margen.
-export function posicionesCandidatas({ ancho, alto, radio, margen = MARGEN_BORDE }) {
+// Rejilla de posiciones seguras: siempre dentro de la pantalla con margen y
+// fuera de las franjas de los mandos (`superior`/`inferior`).
+export function posicionesCandidatas({ ancho, alto, radio, margen = MARGEN_BORDE, superior = 0, inferior = 0 }) {
   const minX = radio + margen;
   const maxX = ancho - radio - margen;
-  const minY = radio + margen;
-  const maxY = alto - radio - margen;
+  const minY = superior + radio + margen;
+  const maxY = alto - inferior - radio - margen;
   if (maxX < minX || maxY < minY) return [];
 
   const puntos = [];
@@ -39,9 +40,18 @@ export function posicionesCandidatas({ ancho, alto, radio, margen = MARGEN_BORDE
 // Elige dónde aparece el objetivo. Sin `desde` empieza centrado (fácil); con
 // `desde`, solo acepta candidatas a la distancia mínima. Si ninguna cabe, usa
 // la más lejana posible: nunca deja el objetivo encima del anterior.
-export function elegirPosicionLejos({ ancho, alto, radio, desde = null, margen = MARGEN_BORDE, azar = Math.random }) {
-  const centro = { x: ancho / 2, y: alto / 2 };
-  const candidatas = posicionesCandidatas({ ancho, alto, radio, margen });
+export function elegirPosicionLejos({
+  ancho,
+  alto,
+  radio,
+  desde = null,
+  margen = MARGEN_BORDE,
+  superior = 0,
+  inferior = 0,
+  azar = Math.random,
+}) {
+  const centro = { x: ancho / 2, y: (superior + (alto - inferior)) / 2 };
+  const candidatas = posicionesCandidatas({ ancho, alto, radio, margen, superior, inferior });
   if (candidatas.length === 0) return centro;
   if (!desde) return centro;
 

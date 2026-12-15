@@ -1,5 +1,6 @@
 import { cargarKaplay } from './kaplay-carga.js';
 import { crearJuego } from './escena-canvas.js';
+import { medirBandas } from './mandos.js';
 import { crearHover } from './hover.js';
 import { crearMarcador } from './sesion.js';
 import { calcularRadio, limitarAlBorde } from './objetivo.js';
@@ -39,6 +40,9 @@ export async function arrancarEscena(opciones) {
   const hover = crearHover({ llenadoMs: mecanica.llenadoMs, vaciadoMs: mecanica.vaciadoMs });
   const marcador = crearMarcador({ meta: mecanica.meta ?? 6 });
   const V_MIN = () => Math.min(window.innerWidth, window.innerHeight) / 100;
+  // Franjas que ocupan los mandos (sonido, música, pantalla completa y salir):
+  // un objetivo no debe caer debajo de un botón.
+  const bandas = () => medirBandas();
 
   const estado = {
     mecanica: mecanica.id,
@@ -113,15 +117,22 @@ export async function arrancarEscena(opciones) {
     const radio = base * ayuda.parametros().factorTamano;
     const ancho = juego.width();
     const alto = juego.height();
-    const referencia = estado.objetivo ?? puntero ?? { x: ancho / 2, y: alto / 2 };
+    const { superior, inferior } = bandas();
+    // La zona útil es la pantalla menos las franjas de los mandos.
+    const arriba = superior;
+    const abajo = Math.max(arriba, alto - inferior);
+    const referencia = estado.objetivo ?? puntero ?? { x: ancho / 2, y: (arriba + abajo) / 2 };
+    // La separación se mide con el radio mayor: el nuevo objetivo se aleja de
+    // verdad aunque el anterior fuera más grande (la ayuda agranda sin avisar).
+    const separacion = Math.max(radio, estado.objetivo?.radio ?? 0) * 3;
 
     const tercios = [1 / 8, 3 / 8, 5 / 8, 7 / 8];
     const lejos = [];
     for (const fx of tercios) {
       for (const fy of tercios) {
         const x = ancho * fx;
-        const y = alto * fy;
-        if (Math.hypot(x - referencia.x, y - referencia.y) > radio * 3) lejos.push({ x, y });
+        const y = arriba + (abajo - arriba) * fy;
+        if (Math.hypot(x - referencia.x, y - referencia.y) > separacion) lejos.push({ x, y });
       }
     }
 
@@ -131,13 +142,13 @@ export async function arrancarEscena(opciones) {
     } else {
       for (let i = 0; i < 200 && !elegido; i++) {
         const x = radio + 16 + Math.random() * Math.max(1, ancho - (radio + 16) * 2);
-        const y = radio + 16 + Math.random() * Math.max(1, alto - (radio + 16) * 2);
-        if (Math.hypot(x - referencia.x, y - referencia.y) > radio * 3) elegido = { x, y };
+        const y = arriba + radio + 16 + Math.random() * Math.max(1, abajo - arriba - (radio + 16) * 2);
+        if (Math.hypot(x - referencia.x, y - referencia.y) > separacion) elegido = { x, y };
       }
-      elegido ??= { x: ancho / 2, y: alto / 2 };
+      elegido ??= { x: ancho / 2, y: (arriba + abajo) / 2 };
     }
 
-    const { x, y } = limitarAlBorde(elegido.x, elegido.y, radio, ancho, alto);
+    const { x, y } = limitarAlBorde(elegido.x, elegido.y, radio, ancho, alto, { superior, inferior });
     estado.objetivo = { x, y, radio, radioBase: base };
     if (objetivo) {
       objetivo.pos = juego.vec2(x, y);
@@ -152,7 +163,7 @@ export async function arrancarEscena(opciones) {
     const o = estado.objetivo;
     if (!o) return;
     o.radio = o.radioBase * ayuda.parametros().factorTamano;
-    const pos = limitarAlBorde(o.x, o.y, o.radio, juego.width(), juego.height());
+    const pos = limitarAlBorde(o.x, o.y, o.radio, juego.width(), juego.height(), bandas());
     o.x = pos.x;
     o.y = pos.y;
     if (objetivo) objetivo.pos = juego.vec2(o.x, o.y);
@@ -290,7 +301,7 @@ export async function arrancarEscena(opciones) {
     if (!estado.lista || !o) return;
     o.radioBase = tamBase();
     o.radio = o.radioBase * ayuda.parametros().factorTamano;
-    const pos = limitarAlBorde(o.x, o.y, o.radio, juego.width(), juego.height());
+    const pos = limitarAlBorde(o.x, o.y, o.radio, juego.width(), juego.height(), bandas());
     o.x = pos.x;
     o.y = pos.y;
     if (objetivo) {

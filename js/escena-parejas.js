@@ -1,5 +1,6 @@
 import { cargarKaplay } from './kaplay-carga.js';
 import { crearJuego } from './escena-canvas.js';
+import { medirBandas } from './mandos.js';
 import { animarAcierto, animarVolteo, progreso } from './animaciones.js';
 import { prefiereMenosMovimiento } from './movimiento-reducido.js';
 import { acierto, entrada, error } from './audio.js';
@@ -69,17 +70,20 @@ export async function arrancarParejas({
   const ancho = () => window.innerWidth;
   const alto = () => window.innerHeight;
   const margen = () => Math.max(16, Math.min(ancho(), alto()) * 0.035);
-  const calcularLayout = () =>
-    disposicionTablero({
+  const calcularLayout = () => {
+    const bandas = medirBandas();
+    return disposicionTablero({
       parejas,
       ancho: ancho(),
       alto: alto(),
       margen: margen(),
       // Deja libre la franja de las herramientas (arriba) y la de "otro juego"
-      // (abajo). El tablero no hace scroll: vive entero dentro de la pantalla.
-      margenSuperior: Math.max(margen(), alto() * 0.1),
-      margenInferior: Math.max(margen(), alto() * 0.16),
+      // (abajo), medidas de verdad: las cartas no caen debajo de un botón. El
+      // tablero no hace scroll: vive entero dentro de la pantalla.
+      margenSuperior: Math.max(margen(), bandas.superior),
+      margenInferior: Math.max(margen(), bandas.inferior),
     });
+  };
   let layout = calcularLayout();
 
   const estado = {

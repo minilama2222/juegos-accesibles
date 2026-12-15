@@ -89,3 +89,19 @@ test('un clic sin mover no cuenta como arrastre; moverse sí', () => {
   assert.equal(huboArrastre(desde, { x: 102, y: 101 }, 20), false);
   assert.equal(huboArrastre(desde, { x: 160, y: 100 }, 20), true);
 });
+
+test('con franjas de mandos, el dibujo y la zona quedan entre ellas', () => {
+  const superior = 79;
+  const inferior = 87;
+  for (const [ancho, alto] of [
+    [900, 600],
+    [480, 360],
+    [900, 1200],
+  ]) {
+    const { inicio, zona } = elegirReparto({ ancho, alto, radioObjetivo: 40, superior, inferior });
+    assert.ok(inicio.y - inicio.radio >= superior, `el dibujo no sube a los mandos (${ancho}×${alto})`);
+    assert.ok(inicio.y + inicio.radio <= alto - inferior, `el dibujo no baja a salir (${ancho}×${alto})`);
+    assert.ok(zona.y - zona.radio >= superior, `la zona no sube a los mandos (${ancho}×${alto})`);
+    assert.ok(zona.y + zona.radio <= alto - inferior, `la zona no baja a salir (${ancho}×${alto})`);
+  }
+});

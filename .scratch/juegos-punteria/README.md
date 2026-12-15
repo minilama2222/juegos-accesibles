@@ -25,6 +25,7 @@ Trabajar **de bloqueante en bloqueante**. Cualquier ticket cuyos bloqueantes est
 | 17 | Flujo de rediseño y auditoría inicial | hecho | 15, 16 |
 | 18 | Puntero y estela al entrar y salir de pantalla completa | hecho | — |
 | 19 | El mundo ocupa la pantalla nueva | hecho | 18 |
+| 20 | Nada que clicar debajo de los botones | hecho | 19 |
 
 ### Serie de arte
 

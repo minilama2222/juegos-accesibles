@@ -117,3 +117,17 @@ test('el ángulo avanza con el tiempo y da la vuelta sin saltos', () => {
   assert.ok(vuelta >= 0 && vuelta < 0.2);
   assert.equal(avanzarAngulo(1, undefined, 0.5), 1);
 });
+
+test('con franjas de mandos, el recorrido no pasa por debajo de los botones', () => {
+  const superior = 79;
+  const inferior = 87;
+  const alto = 600;
+  const radio = 50;
+  const trayectoria = crearTrayectoria({ ancho: 900, alto, radio, superior, inferior });
+  for (let i = 0; i < 72; i++) {
+    const p = trayectoria.posicion((i / 72) * Math.PI * 2);
+    assert.ok(p.y - radio >= superior, `el recorrido no sube a los mandos (${Math.round(p.y)})`);
+    assert.ok(p.y + radio <= alto - inferior, `el recorrido no baja a salir (${Math.round(p.y)})`);
+    assert.ok(p.x - radio >= 0 && p.x + radio <= 900, 'el recorrido sigue dentro de la pantalla');
+  }
+});

@@ -1,5 +1,6 @@
 import { cargarKaplay } from './kaplay-carga.js';
 import { crearJuego } from './escena-canvas.js';
+import { medirBandas } from './mandos.js';
 import { crearMarcador } from './sesion.js';
 import { calcularRadio } from './objetivo.js';
 import { animarAparicion, progreso, APARICION_MS } from './animaciones.js';
@@ -32,6 +33,9 @@ export async function arrancarMovimientoLento({
   const menosMovimiento = prefiereMenosMovimiento();
   const marcador = crearMarcador({ meta: mecanica.meta ?? 6 });
   const V_MIN = () => Math.min(window.innerWidth, window.innerHeight) / 100;
+  // Franjas que ocupan los mandos (sonido, música, pantalla completa y salir):
+  // el recorrido no pasa por debajo de un botón.
+  const bandas = () => medirBandas();
 
   const opcionesVelocidad = {
     base: mecanica.velocidadBase,
@@ -123,6 +127,7 @@ export async function arrancarMovimientoLento({
       alto: juego.height(),
       radio: radioActual(),
       giro,
+      ...bandas(),
     });
   }
 

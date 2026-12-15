@@ -1,5 +1,6 @@
 import { cargarKaplay } from './kaplay-carga.js';
 import { crearJuego } from './escena-canvas.js';
+import { medirBandas } from './mandos.js';
 import { crearMarcador } from './sesion.js';
 import { calcularRadio, limitarAlBorde } from './objetivo.js';
 import { animarAparicion, progreso, APARICION_MS } from './animaciones.js';
@@ -37,6 +38,9 @@ export async function arrancarAparicion({ mundo, mecanica, alCambiar, alTerminar
       maximo: Number.isFinite(mecanica.objetivoMaxVmin) ? mecanica.objetivoMaxVmin : 20,
     });
   let baseObjetivo = sortearBase();
+  // Franjas que ocupan los mandos (sonido, música, pantalla completa y salir):
+  // un objetivo no debe caer debajo de un botón.
+  const bandas = () => medirBandas();
 
   const estado = {
     mecanica: mecanica.id,
@@ -118,6 +122,7 @@ export async function arrancarAparicion({ mundo, mecanica, alCambiar, alTerminar
       alto: juego.height(),
       radio,
       desde,
+      ...bandas(),
     });
 
     estado.objetivo = { x, y, radio, radioBase: base };
@@ -270,7 +275,7 @@ export async function arrancarAparicion({ mundo, mecanica, alCambiar, alTerminar
     baseObjetivo = sortearBase();
     o.radioBase = baseObjetivo;
     o.radio = o.radioBase * ayuda.parametros().factorTamano;
-    const pos = limitarAlBorde(o.x, o.y, o.radio, juego.width(), juego.height());
+    const pos = limitarAlBorde(o.x, o.y, o.radio, juego.width(), juego.height(), bandas());
     o.x = pos.x;
     o.y = pos.y;
     if (objetivo) {

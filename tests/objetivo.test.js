@@ -34,3 +34,12 @@ test('limitarAlBorde deja el objetivo entero dentro de la pantalla', () => {
 test('limitarAlBorde no mueve un objetivo que ya cabe', () => {
   assert.deepEqual(limitarAlBorde(350, 250, 80, 700, 500), { x: 350, y: 250 });
 });
+
+test('limitarAlBorde respeta las franjas de los mandos', () => {
+  // Arriba 80 px de mandos y abajo 90 px de salir: el objetivo se mete entre
+  // las dos franjas aunque viniera de fuera.
+  const bandas = { superior: 80, inferior: 90 };
+  assert.deepEqual(limitarAlBorde(350, 20, 50, 900, 600, bandas), { x: 350, y: 138 });
+  assert.deepEqual(limitarAlBorde(350, 590, 50, 900, 600, bandas), { x: 350, y: 452 });
+  assert.deepEqual(limitarAlBorde(350, 300, 50, 900, 600, bandas), { x: 350, y: 300 });
+});
